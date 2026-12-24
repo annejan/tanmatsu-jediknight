@@ -161,12 +161,12 @@ PATCHES = {
         # A damaged player does not open here at all: that is a reason to repair, or the game would end.
         ("    if (!util_FileExistsLowLevel(fpath))\n        return 0;\n\n    stdString_snprintf(bakPath,",
          "    stdString_snprintf(bakPath,"),
-        # A damaged file could write past the end of the list.
         # The film that each player has seen: Mysteries of the Sith begins with another one.
         ("            _strncpy(&jkPlayer_cutscenePath[32 * jkPlayer_setNumCutscenes], \"01-02a.smk\", 0x1Fu);\n",
          "            _strncpy(&jkPlayer_cutscenePath[32 * jkPlayer_setNumCutscenes], Main_bMotsCompat ? \"jkmintro.san\" : \"01-02a.smk\", 0x1Fu);\n"),
         ("            if ( !_memcmp(pathIter, \"01-02a.smk\", 0xBu) )\n",
          "            if ( !strcmp(pathIter, Main_bMotsCompat ? \"jkmintro.san\" : \"01-02a.smk\") )\n"),
+        # A damaged file could write past the end of the list.
         ("                for (int i = 0; i < jkPlayer_setNumCutscenes; i++)\n                {\n                    if ( !stdConffile_ReadArgs() )\n",
          "                if (jkPlayer_setNumCutscenes < 0 || jkPlayer_setNumCutscenes > 32) jkPlayer_setNumCutscenes = 0;\n"
          "                for (int i = 0; i < jkPlayer_setNumCutscenes; i++)\n                {\n                    if ( !stdConffile_ReadArgs() )\n"),

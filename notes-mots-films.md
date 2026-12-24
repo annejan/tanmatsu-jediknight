@@ -17,6 +17,12 @@ level (`s1l1ocs.san`: a script calls `jkStartupCutscene`, after the level is loa
   "full subtitles" (aliens who speak their own language), as upstream.
 
 ### What there is
+- libsmusher has a fault, and the first version here had it too. In the blocks that are mixed from one or four colours
+  (codes 0xFF and 0xFD) the points to the left are those beside rows 0, 2, 4 and 6. libsmusher takes rows 0, 2, 3 and 4.
+  JKM.EXE of the GOG version (0x56b71d and 0x56b7ef: the pointer goes down two rows, three times) and ScummVM's codec48.cpp
+  agree. The fault changes 6988 of the 11745 pictures, in all 23 films: specks of a wrong colour that stay and move along,
+  up to 839 clearly wrong points in a picture (`s4l2ocs.san`, picture 245). JKM.EXE also confirms the rest: the table of
+  motions, the change of buffers, the table of mixed colours. The films use no other flags.
 - `port/jkp_san.c`: the decoder, from libsmusher's knowledge (MIT, named in the file). `port/jkp_reel.h`: what the player asks
   from a decoder, one structure for both. `port/jkp_reader.c`: reads the card in whole blocks; it was a part of `jkp_smk.c`.
   `jkp_smk.h` is gone.
@@ -28,7 +34,7 @@ level (`s1l1ocs.san`: a script calls `jkStartupCutscene`, after the level is loa
   of the picture. The rows under a text are kept and put back before the next picture is decoded. In all palettes of these
   films 255 is white and 0 is black, also while a film fades.
 - Films of 300 lines are as before, also `jkmintro.san`.
-- Only Esc and Enter end a film. The handler still had the left mouse button and Ctrl in it; no event got there.
+- Only Esc and Enter end a film (on a controller B, Back, A and Start, which are these keys in menus). The handler still had the left mouse button and Ctrl in it; no event got there.
 - A new player of Mysteries of the Sith gets `jkmintro.san` in the list of films he has seen. It was `01-02a.smk`, which that
   game does not have.
 - The original has no "Cutscenes" button in its main menu (`jkGUIMain.c`, `Main_bDevMode`). The page behind it works, tried
@@ -37,10 +43,13 @@ level (`s1l1ocs.san`: a script calls `jkStartupCutscene`, after the level is loa
 ### Checked on the PC
 | Check | Result |
 | --- | --- |
-| All 23 films against libsmusher: picture, palette, subtitle number, sound | 11745 pictures and all sound identical; no fault found in libsmusher |
+| All 23 films against libsmusher with its fault corrected (rows 3 and 4 made 4 and 6 in `codec48.c`): picture, palette, subtitle number, sound | 11745 pictures and all sound identical, also with a wider picture buffer |
 | All 25 Smacker films, decoder before and after | 29493 pictures and their sound identical; player's shots and WAV of two films too |
 | Sound of `jkmintro.san` after the mixer, 23 s | identical |
-| 600 damaged or cut copies of a film, address and undefined-behaviour sanitizer | they end or are refused; no bad access, no memory lost |
+| 1890 damaged or cut copies of eight films, address and undefined-behaviour sanitizer | they end or are refused; no bad access, no memory lost |
+| Each piece of the decoder's memory refused in turn | the film is skipped, or plays without STOR; nothing lost |
+| All 9 films that open a level, each started by its own level | they open, Esc goes to the level; sound of `s1l1ocs.san` equals the file's, no sound of the level in it |
+| Memory with level and film (32-bit PC) | 15.7 to 19.2 MB; Jedi Knight's level 9 needs 20.4 MB while it loads |
 | The game with both sanitizers: three films with pause, subtitles and skip | no message |
 | `s2l2aecs.san` against the real clock | 10.835 s (10.833 wanted), none late |
 | Pause, Esc, Enter, power button in a film, missing film, cut film, film - level - film - Force page - film - level | right |
@@ -63,6 +72,8 @@ PSRAM during a film: 1.5 MB (sound ring 256 KB, file 630 KB, two pictures 440 KB
 and 220 KB more in the four films with STOR. The films that open a level play while that level is in memory.
 
 ### Lessons
+- "The same as the reference" says nothing about faults of the reference. Compare with a second decoder, or with the
+  original program, and look at pictures at full size: the specks were too small to see in a reduced picture.
 - Read the file's own header before planning for a frame rate: 12, not 15.
 - A decoder with two buffers: a block that did not move twice is already right in both. One flag for each block saves
   most of the memory traffic of a codec that copies everything.

@@ -191,7 +191,9 @@ static void mixed(const san_t* s, uint8_t* to, const uint8_t* p, bool four) {
         c[11] = MIX(c[15], c[7]);
     }
     for (int y = 0; y < 4; y++) {
-        const int left = to[y ? (y + 1) * PITCH - 1 : -1];
+        // The point beside the row itself, as in JKM.EXE and ScummVM. libsmusher
+        // takes those beside rows 0, 2, 3 and 4: a fault, it leaves specks.
+        const int left = to[2 * y * PITCH - 1];
         uint8_t*  row  = c + 4 * y;
         if (!four) row[1] = MIX(left, row[3]);
         row[0] = MIX(left, row[1]);
