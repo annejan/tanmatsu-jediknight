@@ -48,7 +48,7 @@ Fn + Left and Right is Home and End, Fn + Backspace is Delete, Fn + C is Caps Lo
 
 ## How it works
 
-- `jkp_event_next()` is the only door. On the badge it is `jkp_keys.c` (keyboard task and queue), `jkp_usb.c` (mouse and controller:
+- `jkp_event_next()` is the only door. On the badge it is `jkp_keys.c` (keyboard task and queue), `jkp_usb.c` (mouse, controller:
   what changed since the last look) and then the test script; on the PC only the script (`jkp_script.c`).
 - `jkp_input.c` takes the events and has the engine's `stdControl_*` functions. A key changes at most once in a picture; what came
   faster waits, so a tap shorter than a picture counts. `stdControl_Flush()` and a change of activation block what is held until it
@@ -60,7 +60,7 @@ Fn + Left and Right is Home and End, Fn + Backspace is Delete, Fn + C is Caps Lo
 ## Tests
 
 `python3 tools/host/check_input.py <data folder>` plays `tools/host/scripts/input-*.txt` and compares the player's position, view,
-weapon, energy, health, item and menu state before and after each action (60 comparisons). New script commands are in the head of
+weapon, energy, health, item and menu state before and after each action (62 comparisons). New script commands are in the head of
 `jkp_script.c`: down, up, tap, hit, text, char, mouse, wheel, axis, hurt, player, binds, leave.
 
 `jkp_keys.c` and `jkp_usb.c` were also run on the PC with stand-ins for FreeRTOS, the BSP and tpk_badge_hid: Fn let go before its

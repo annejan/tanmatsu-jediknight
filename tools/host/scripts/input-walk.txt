@@ -73,4 +73,11 @@ expect before.weapon == 1
 at 380 tap r
 at 400 player next
 expect next.weapon == 2
-at 401 quit
+# Alt: the arrows step aside.
+at 401 down alt
+at 402 down right
+at 412 up right
+at 413 up alt
+at 418 player altright
+expect altright.x > next.x + 0.1 and altright.yaw == next.yaw
+at 420 quit

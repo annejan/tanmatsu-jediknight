@@ -64,4 +64,10 @@ at 326 up up
 at 340 tap f10
 at 345 player loaded
 expect abs(loaded.y - saved.y) < 0.02
-at 346 quit
+# Enter is "activate": it also brings the player back.
+at 346 hurt 300
+at 350 player deadagain
+at 460 tap use
+at 465 player activated
+expect deadagain.dead == 1 and activated.dead == 0
+at 466 quit
