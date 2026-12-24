@@ -5,12 +5,14 @@ of the engine of Jedi Knight: Dark Forces II (LucasArts, 1997), on the
 [Tanmatsu](https://tanmatsu.cloud) badge (ESP32-P4, 800x480, no GPU). Its
 expansion, Mysteries of the Sith (1998), is in the same app.
 
-**Status:** playable, both games. Films, sound, music, menus,
-keyboard, mouse and game controller were tested by hand in Jedi Knight on the
-badge. A script has run through all levels of both games on the badge, with
-a save and a load in each, without a crash. Nobody has played either
-campaign by hand yet. The picture is 24 to 41 times a second in the scene that
-was measured.
+**Status:** playable, both games. Films, sound, music, menus, saving and
+loading, keyboard, mouse and game controller were tested by hand on the badge.
+A script has run through all levels of both games on the badge, with a save and
+a load in each, without a crash. Nobody has played either campaign by hand yet.
+The picture is 24 to 41 times a second in the scene that was measured.
+
+Install it from the app store on the badge, or from the
+[releases](https://github.com/annejan/tanmatsu-jediknight/releases).
 
 You need your own copy of the game. The app and this repository contain no
 game data.

@@ -19,7 +19,10 @@
   is all awesome".
 - 2026-12-25, asked whether to prepare the release and put the source in a public GitHub repository as with Dark Forces, with
   the engine's licence explained: "yes prepare". And: "played gerat with controller". During the tour of 14tower to 19A: "looks
-  and sounds great". The pull request to the app repository waits until they have played more.
+  and sounds great".
+- 2026-12-25, on the release build (choose each game and play; quick save and load; the power button; the end of level 1), and
+  asked whether to tag, publish and open the pull request once it works: "1 done / 2 ok .. yes / 3 ok / 4 no .. too lazy". So
+  the end of level 1 with the Force stars is still open. The pull request to the app repository waits until they have played more.
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
