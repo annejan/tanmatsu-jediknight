@@ -1,0 +1,4 @@
+every 30
+at 1 shot start
+at 60 shot later
+at 90 quit

@@ -21,5 +21,6 @@
 ## Builds
 | Build | What | Result |
 |---|---|---|
+| PC 1 | Engine with the software renderer, no window, 320x200 | First level starts in 0.1 s and draws right: room, enemy, status displays. 1.2 ms a picture on the PC, 90 % of it filling pixels; 90,000 pixels tested for a picture of 64,000 |
 
 ## Lessons for the skill

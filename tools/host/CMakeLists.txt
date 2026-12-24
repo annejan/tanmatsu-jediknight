@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# The port without the badge, as a 32-bit program like on the badge:
+#   cmake -G Ninja -S tools/host -B build/host && cmake --build build/host
+cmake_minimum_required(VERSION 3.16)
+project(jediknight_host C)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+option(SANITIZE "Build with the address and undefined behaviour sanitizers" OFF)
+
+set(JK ${CMAKE_CURRENT_LIST_DIR}/../../components/jk)
+set(GEN ${CMAKE_CURRENT_BINARY_DIR}/gen)
+execute_process(COMMAND ${Python3_EXECUTABLE} ${JK}/patch_jk.py ${JK}/OpenJKDF2 ${GEN} RESULT_VARIABLE result)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "patch_jk.py failed")
+endif()
+include(${JK}/sources.cmake)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JK}/patch_jk.py)
+
+jk_sources(srcs ${GEN})
+list(TRANSFORM JK_PORT_SOURCES PREPEND ${JK}/port/)
+add_executable(jediknight host.c ${srcs} ${JK_PORT_SOURCES})
+target_include_directories(jediknight PRIVATE ${GEN} ${GEN}/external/libsmacker ${GEN}/external/libsmusher/src
+    ${GEN}/external/fcaseopen ${JK}/port)
+target_compile_definitions(jediknight PRIVATE ${JK_DEFINES} JKP_COUNTERS)
+target_compile_options(jediknight PRIVATE ${JK_FLAGS} -m32 -msse2 -mfpmath=sse -g -O2 -ffunction-sections -fdata-sections
+    -include ${JK}/shim/jkp_prefix.h)
+target_link_options(jediknight PRIVATE -m32 -Wl,--gc-sections)
+target_link_libraries(jediknight PRIVATE m)
+if(SANITIZE)
+    target_compile_options(jediknight PRIVATE -O1 -fsanitize=address,undefined -fno-sanitize=shift)
+    target_link_options(jediknight PRIVATE -fsanitize=address,undefined)
+endif()
