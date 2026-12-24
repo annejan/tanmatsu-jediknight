@@ -19,6 +19,10 @@ PATCHES = {
     ],
     "Gui/jkGUIJoystick.c": [
         ("static int32_t jkGuiJoystick_bIsCapturingInputs;", "int32_t jkGuiJoystick_bIsCapturingInputs;"),
+        # "Configure" opens the control panel of Windows.
+        ("        jkGuiJoystick_aElements[JKGUIJOYSTICK_IDX_CALIBRATE_JOYSTICK].bIsVisible = 1;\n",
+         "        jkGuiJoystick_aElements[JKGUIJOYSTICK_IDX_CALIBRATE_JOYSTICK].bIsVisible = 0;\n"),
+        ("        Windows_CalibrateJoystick();\n", ""),
     ],
     "Gui/jkGUIMouse.c": [
         # The wheel is two buttons. The game's own texts have no name for them.

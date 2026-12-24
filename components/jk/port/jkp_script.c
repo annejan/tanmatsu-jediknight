@@ -15,6 +15,7 @@
 //     at 60 axis lx -32000  a stick of the controller: lx ly rx ry
 //     at 60 hurt 200        the player loses this much health
 //     at 60 player name     after the picture: a line with where the player is and what he has
+//     at 60 leave           as the badge's power button
 //     at 60 binds           a line for each control
 //
 // down, up, tap and hit also take mouse1..3 and pada, padlt and so on.
@@ -185,7 +186,8 @@ bool jkp_script_command(const char* command, const char* arg, bool after) {
     } else if (!strcmp(command, "hurt")) {
         SithThing* p = sithPlayer_g_pLocalPlayerThing;
         if (p) sithActor_DamageActor(p, p, atoi(arg), 1);
-    } else return !strcmp(command, "player") || !strcmp(command, "binds");
+    } else if (!strcmp(command, "leave")) jkp_input_quit();
+    else return !strcmp(command, "player") || !strcmp(command, "binds");
     return true;
 }
 

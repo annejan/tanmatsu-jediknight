@@ -13,17 +13,24 @@
 
 extern jkGuiMenu* jkGuiRend_activeMenu; // no longer static: patch_input.py
 
-static int s_x = 320, s_y = 240;
+static int        s_x = 320, s_y = 240;
+static jkGuiMenu* s_menu; // the last key was for it
 
 static int clamp(int v, int most) { return v < 0 ? 0 : v > most ? most : v; }
 
 static void message(UINT msg, WPARAM w, LPARAM l) { Window_msg_main_handler(g_hWnd, msg, w, l); }
 
-bool jkp_in_game(void) { return jkGame_isDDraw && !jkGuiRend_activeMenu; }
+bool jkp_in_game(void) {
+    if (!jkGuiRend_activeMenu) s_menu = NULL;
+    return jkGame_isDDraw && !jkGuiRend_activeMenu;
+}
 
 void jkp_menu_key(int dik, bool down) {
     jkGuiMenu* menu = jkGuiRend_activeMenu;
     if (!down) return;
+    // The first choice is the way back.
+    if (menu && menu != s_menu && menu->pEscapeKeyShortcutElement) menu->lastMouseOverClickable = menu->pEscapeKeyShortcutElement;
+    s_menu = menu;
     jkGuiElement* e = menu ? menu->lastMouseOverClickable : NULL;
     switch (dik) {
         case DIK_LEFT: if (menu) jkGuiRend_FocusElementDir(menu, FOCUS_LEFT); break;

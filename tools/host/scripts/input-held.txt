@@ -6,10 +6,9 @@ expect menu.where == "menu" and menu.gui == 6
 at 10 tap esc
 at 14 player escaped
 expect escaped.where == "play" and escaped.gui == 5
-# By the arrows and Enter: up and down again to a button, and "Return to Game".
+# By the arrows and Enter: to the button above "Return to Game" and back.
 at 15 tap esc
-at 18 tap down
-at 19 tap down
+at 18 tap up
 at 20 tap down
 at 21 tap enter
 at 26 player returned
@@ -38,10 +37,8 @@ at 145 player calmer
 expect calm.yaw == calmer.yaw
 # The key that leaves the menu does not act in the game: a space bar would fire.
 at 150 tap esc
-at 153 down down
-at 154 up down
+at 153 tap up
 at 155 tap down
-at 156 tap down
 at 157 down spacel
 at 165 player fired
 at 166 up spacel
