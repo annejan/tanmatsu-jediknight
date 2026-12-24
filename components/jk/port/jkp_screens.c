@@ -144,7 +144,7 @@ static void picture_out(const char* shot) {
         for (int x = 0; x < 12; x++)
             if (arrow[y][x]) put(&o, s_x + x, s_y + y, arrow[y][x] == 1 ? o.dark : o.light);
     if (shot) jkp_shot(shot, o.pixels, JKP_MENU_WIDTH, JKP_MENU_HEIGHT, rgb);
-    else jkp_show_menu(o.pixels, rgb);
+    else jkp_show_menu(o.pixels, JKP_MENU_HEIGHT, rgb);
     while (o.count--) o.pixels[o.under[o.count].at] = o.under[o.count].was;
 }
 
@@ -472,9 +472,10 @@ static void key_down(jkGuiMenu* menu, int dik) {
 static bool is_binding(void) { return jkGuiKeyboard_bOnceIdk != 0; }
 
 void jkp_menu_key(int dik, bool down) {
-    if (down && s_pointer) s_pointer = false, s_dirty = true; // here: a gamepad's buttons come without an event
-    if (dik == K_LSHIFT || dik == K_RSHIFT) s_shift = down;
     jkGuiMenu* menu = jkGuiRend_menuNestDepth ? jkGuiRend_activeMenu : NULL;
+    // Here: a gamepad's buttons come without an event. Not over a film: its picture has other colours than a menu's.
+    if (down && s_pointer) s_pointer = false, s_dirty |= menu != NULL;
+    if (dik == K_LSHIFT || dik == K_RSHIFT) s_shift = down;
     if (!menu) {
         // A film or the credits: they know Escape (the end) and Space (wait).
         if (down && !jkGame_isDDraw && windows_key(dik)) {

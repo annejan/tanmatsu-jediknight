@@ -81,10 +81,10 @@ void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, co
     fclose(f);
 }
 
-void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb) {
+void jkp_show_menu(const uint8_t* pixels, int height, const uint8_t* rgb) {
     char name[24];
     snprintf(name, sizeof(name), "menu%04d", s_menu_pictures++);
-    if (s_write_menus) jkp_shot(name, pixels, JKP_MENU_WIDTH, JKP_MENU_HEIGHT, rgb);
+    if (s_write_menus) jkp_shot(name, pixels, JKP_MENU_WIDTH, height, rgb);
 }
 bool jkp_event_next(jkp_event_t* out) { return jkp_script_event(out); }
 

@@ -125,8 +125,10 @@ static const uint8_t* brighter(const uint8_t* rgb) {
 }
 
 static void show(const char* shot) {
-    if (!jkGame_isDDraw) { // a menu
-        if (shot) jkp_menu_shot(shot);
+    if (!jkGame_isDDraw) { // a menu or a film
+        const uint8_t* film = jkp_film_colours();
+        if (shot && film) jkp_shot(shot, (const uint8_t*)Video_menuBuffer.surface_lock_alloc, JKP_MENU_WIDTH, JKP_FILM_HEIGHT, film);
+        else if (shot) jkp_menu_shot(shot);
         return;
     }
     if (!Video_menuBuffer.surface_lock_alloc) return;

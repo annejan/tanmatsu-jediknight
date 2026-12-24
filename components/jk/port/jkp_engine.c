@@ -251,7 +251,9 @@ int jkp_engine_run(const jkp_config_t* config) {
         jkp_fatal(text);
     }
     jkp_files_start();
+    const uint32_t leaving = g_should_exit; // the power button works before this
     OpenJKDF2_Globals_Reset();
+    g_should_exit = leaving;
     jkGuiTitle_bSkipLoadingWait    = config->level != NULL;
     openjkdf2_bIsLowMemoryPlatform = 1;
     Window_xSize = config->width;

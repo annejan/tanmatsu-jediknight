@@ -62,7 +62,9 @@ void __wrap_exit(int status) {
     quit_to_launcher(NULL);
 }
 
-#define LEAVE_TIMEOUT_MS 4000
+// Longer than the longest load of a level: only its end writes the new level's
+// autosave, and then the settings. A second press does not wait.
+#define LEAVE_TIMEOUT_MS 20000
 
 static void leave_task(void* arg) {
     // A second press wakes this task early.
@@ -173,17 +175,17 @@ void jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) 
 
 // Nothing is drawn while a menu waits, so one picture is enough: wait until
 // the panel has the last one.
-void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb) {
+void jkp_show_menu(const uint8_t* pixels, int height, const uint8_t* rgb) {
     tpk_crashlog_progress();
     tpk_display_present_wait_ms(500);
-    if (shown_width != JKP_MENU_WIDTH) {
+    if (shown_width != JKP_MENU_WIDTH || shown_height != height) {
         tpk_display_set_pixel_aspect(1.0f);
-        tpk_display_set_picture_size(JKP_MENU_WIDTH, JKP_MENU_HEIGHT);
+        tpk_display_set_picture_size(JKP_MENU_WIDTH, height);
         shown_width  = JKP_MENU_WIDTH;
-        shown_height = JKP_MENU_HEIGHT;
+        shown_height = height;
     }
     make_lut(rgb);
-    convert(pictures[0], pixels, JKP_MENU_WIDTH * JKP_MENU_HEIGHT);
+    convert(pictures[0], pixels, JKP_MENU_WIDTH * height);
     tpk_display_present_async(pictures[0]);
 }
 

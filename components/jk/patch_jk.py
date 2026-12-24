@@ -181,6 +181,17 @@ PATCHES = {
          "        jkGuiMain_elements[8].bIsVisible = jkGuiMain_elements[9].bIsVisible = 0;\n"
          "        jkGuiMain_elements[0].rect.y = 190;\n        jkGuiMain_elements[1].rect.y = 220;\n        jkGuiMain_elements[2].rect.y = 255;\n"),
     ],
+    "Gui/jkGUISound.c": [
+        # 0.6 is a little less as a float: each OK on this page took one off the volumes.
+        ("(__int64)(jkGuiSound_musicVolume * 100.0)", "(__int64)(jkGuiSound_musicVolume * 100.0 + 0.5)"),
+        ("(__int64)(jkGuiSound_sfxVolume * 100.0)", "(__int64)(jkGuiSound_sfxVolume * 100.0 + 0.5)"),
+        # Without SDL these are written only when the program is shut down, which this one never is.
+        ("        sithSoundMixer_UpdateMusicVolume(jkGuiSound_musicVolume);\n        stdSound_SetMenuVolume(jkGuiSound_sfxVolume);\n    }\n",
+         "        sithSoundMixer_UpdateMusicVolume(jkGuiSound_musicVolume);\n        stdSound_SetMenuVolume(jkGuiSound_sfxVolume);\n"
+         "        wuRegistry_SaveFloat(\"musicVolume\", jkGuiSound_musicVolume);\n"
+         "        wuRegistry_SaveFloat(\"sfxVolume\", jkGuiSound_sfxVolume);\n"
+         "        wuRegistry_SaveInt(\"numChannels\", jkGuiSound_numChannels);\n    }\n"),
+    ],
     "Gui/jkGUISingleplayer.c": [
         # Its button is wider than the menu's own column, and it is for level makers.
         ("    Main_bDevMode = 1;\n    jkGuiSingleplayer_buttons1", "    jkGuiSingleplayer_buttons1"),
@@ -202,6 +213,9 @@ PATCHES = {
          "    jkp_default_save(jkGuiSaveLoad_word_559830, 0xFF, jkGuiSaveLoad_numEntries);\n    while ( 1 )"),
     ],
     "Main/jkCredits.c": [
+        # A level leaves its own volume of the music behind: the first one 0, the last one 0.3.
+        ("    // MOTS added: CD aTracks\n", "    sithSoundMixer_SetMusicVol(1.0f);\n\n    // MOTS added: CD aTracks\n"),
+        ('#include "Win95/stdMci.h"\n', '#include "Win95/stdMci.h"\n#include "Devices/sithSoundMixer.h"\n'),
         # It scrolled the picture on the screen, which this display does not give back.
         ("        stdDisplay_VBufferCopy(&Video_menuBuffer, &Video_otherBuf, 0, 0, &a4, 0);\n",
          "        stdDisplay_VBufferCopy(&Video_menuBuffer, &Video_menuBuffer, 0, 0, &a4, 0);\n"),

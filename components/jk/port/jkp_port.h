@@ -82,7 +82,8 @@ void jkp_pump(void);                     // engine side: moves the events into t
 #define JKP_MENU_WIDTH  640
 #define JKP_MENU_HEIGHT 480
 struct jkGuiMenu;
-void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb); // the machine: such a picture, 256 x r g b
+#define JKP_FILM_HEIGHT 384 // a film is 640x300: this part of the menus' picture is as wide as the panel
+void jkp_show_menu(const uint8_t* pixels, int height, const uint8_t* rgb); // the machine: such a picture, 640 wide, 256 x r g b
 void jkp_rest(int ms);                       // the machine: a menu has nothing to do for so long
 bool jkp_in_game(void);                      // false: a menu, a film, the credits or a loading screen
 bool jkp_menu_event(const jkp_event_t* event); // jkp_pump asks this first; false: the event is for the game
@@ -169,6 +170,7 @@ void jkp_sound_turn(void);  // machine: after each step of the clock; the PC mix
 void jkp_sound_end(void);   // machine: the program ends
 void jkp_audio_stop(void);  // machine: silence, before a restart
 void jkp_nap(void);         // machine: a few ms for the others
+const uint8_t* jkp_film_colours(void); // of the film that plays, or NULL
 bool jkp_sound_script(const char* command, char* arg); // engine side: commands of the test script
 bool jkp_sound_is_file(const char* name);              // for stdGob: the worker reads these
 struct jkp_sound;

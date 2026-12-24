@@ -14,6 +14,7 @@
 #include "jkp_audio.h"
 #include "jkp_port.h"
 #include "tpk_audio.h"
+#include "tpk_crashlog.h"
 
 int wuRegistry_SaveInt(const char* name, int value);
 int wuRegistry_GetInt(const char* name, int standard);
@@ -42,7 +43,10 @@ void jkp_audio_unlock(void) {
 void jkp_audio_wake(void) {
     if (s_worker) xTaskNotifyGive(s_worker);
 }
-void jkp_nap(void) { vTaskDelay(pdMS_TO_TICKS(4) ? pdMS_TO_TICKS(4) : 1); }
+void jkp_nap(void) {
+    tpk_crashlog_progress(); // a film that is paused does not hang
+    vTaskDelay(pdMS_TO_TICKS(4) ? pdMS_TO_TICKS(4) : 1);
+}
 
 static void fill(int16_t* samples, int frames) {
     const int64_t before = esp_timer_get_time();
@@ -92,10 +96,10 @@ void jkp_audio_stop(void) {
 }
 
 // The volume keys come from the key task; the settings belong to the game's.
-static volatile int s_volume = -1, s_saved_volume = -1;
+static volatile int s_volume = -1, s_saved_volume = -1; // -1: not read yet
 
 void jkp_volume_step(int direction) {
-    if (!s_on) return;
+    if (!s_on || s_volume < 0) return;
     tpk_audio_set_volume(tpk_audio_get_volume() + 5 * direction);
     s_volume = tpk_audio_get_volume();
 }
@@ -103,7 +107,8 @@ void jkp_sound_turn(void) {
     if (!s_on) return;
     if (s_saved_volume < 0) {
         s_saved_volume = wuRegistry_GetInt("speakerVolume", tpk_audio_get_volume());
-        if (s_volume < 0) tpk_audio_set_volume(s_volume = s_saved_volume);
+        tpk_audio_set_volume(s_saved_volume);
+        s_volume = tpk_audio_get_volume(); // from here on the keys work
     }
     if (s_volume != s_saved_volume) wuRegistry_SaveInt("speakerVolume", s_saved_volume = s_volume);
 }

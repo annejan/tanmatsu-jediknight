@@ -185,10 +185,18 @@ bool jkp_tour_turn(int took_us) {
     if (t == 85) load("tour");
     if (t == 87) check("saved game");
     if (s_level % 3 == 2) {
-        if (t == 90) jkp_files_command("die", "");
+        static uint32_t died;
+        if (t == 90) {
+            jkp_files_command("die", "");
+            died = jkp_time_ms();
+        }
         if (t == 95 && player && !(player->flags & SITH_TF_DEAD)) {
             jkp_log("TOUR PROBLEM the player lives on");
             s_problems++;
+        }
+        if (t == 200 && jkp_time_ms() - died < 3500) { // the engine takes no key for 3 s
+            s_time = t;
+            return true;
         }
         if (t == 200 || t == 202) key("fire", t == 200);
         if (t == 204) {
