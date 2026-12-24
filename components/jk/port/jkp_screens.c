@@ -642,15 +642,17 @@ void jkp_engine_error(const char* text) {
     jkp_fatal(line);
 }
 
-bool jkp_missing_data(const char* folder, char* text, size_t size) {
-    static const char* const files[] = {"resource/Res1hi.gob", "resource/Res2.gob", "episode/JK1.gob"};
+bool jkp_missing_data(const char* folder, bool mots, char* text, size_t size) {
+    static const char* const jk[]   = {"resource/Res1hi.gob", "resource/Res2.gob", "episode/JK1.gob"};
+    static const char* const goo[]  = {"resource/JKMRES.GOO", "resource/JKMsndLO.goo", "episode/JKM.goo"};
+    const char* const*       files  = mots ? goo : jk;
     size_t                   at      = 0;
     struct stat              st;
     for (int i = 0; i < 3; i++) {
         char path[256];
         snprintf(path, sizeof(path), "%s/%s", folder, files[i]);
         if (stat(path, &st) == 0 && st.st_size > 0) continue;
-        if (at == 0) at = snprintf(text, size, "Game data not found.\n\nThese files of Jedi Knight are not on the SD card:\n");
+        if (at == 0) at = snprintf(text, size, "Game data not found.\n\nThese files of %s are not on the SD card:\n", mots ? "Mysteries of the Sith" : "Jedi Knight");
         if (at < size) at += snprintf(text + at, size - at, "    %s\n", path);
     }
     if (at && at < size)

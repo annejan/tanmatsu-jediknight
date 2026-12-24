@@ -663,7 +663,7 @@ static bool has_archive(const char* folder, const char* name) {
     for (struct dirent* e; dir && !found && (e = readdir(dir)) != NULL;) {
         size_t      n = strlen(e->d_name);
         struct stat info;
-        if (n < 5 || strcasecmp(e->d_name + n - 4, ".gob") || strncasecmp(e->d_name, name, strlen(name))) continue;
+        if (n < 5 || (strcasecmp(e->d_name + n - 4, ".gob") && strcasecmp(e->d_name + n - 4, ".goo")) || strncasecmp(e->d_name, name, strlen(name))) continue;
         snprintf(path + length, sizeof(path) - length, "/%s", e->d_name);
         found = stat(path, &info) == 0 && info.st_size > 0;
     }
@@ -672,9 +672,12 @@ static bool has_archive(const char* folder, const char* name) {
 }
 
 const char* jkp_data_missing(void) {
-    static const struct {
+    typedef struct {
         const char *folder, *start, *name;
-    } files[] = {{"resource", "res1", "resource/Res1hi.gob"}, {"resource", "res2", "resource/Res2.gob"}, {"episode", "jk1.", "episode/JK1.gob"}};
+    } archive_t;
+    static const archive_t jk[] = {{"resource", "res1", "resource/Res1hi.gob"}, {"resource", "res2", "resource/Res2.gob"}, {"episode", "jk1.", "episode/JK1.gob"}},
+                           mots[] = {{"resource", "jkmres", "resource/JKMRES.GOO"}, {"resource", "jkmsnd", "resource/JKMsndLO.goo"}, {"episode", "jkm.", "episode/JKM.goo"}};
+    const archive_t* files = jkp_config.mots ? mots : jk;
     for (int i = 0; i < 3; i++)
         if (!has_archive(files[i].folder, files[i].start)) return files[i].name;
     return NULL;

@@ -243,7 +243,8 @@ int jkp_engine_run(const jkp_config_t* config) {
     jkp_config = *config;
     script_settings();
     config = &jkp_config;
-    if (config->level) snprintf(command, sizeof(command), "-autostart -sp -episode %s -map %s", config->episode, config->level);
+    int n = snprintf(command, sizeof(command), "%s", config->mots ? "-motsCompat " : "");
+    if (config->level) snprintf(command + n, sizeof(command) - n, "-autostart -sp -episode %s -map %s", config->episode, config->level);
 
     int64_t begin = jkp_clock_us();
     s_since       = begin;

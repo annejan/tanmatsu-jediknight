@@ -26,7 +26,8 @@ void*   jkp_fast_alloc(size_t size, const char* what); // internal RAM when ther
 typedef struct {
     const char* folder;   // resource/, episode/ and player/ are here
     const char* players;  // instead of player/, for a test run: it must not write in the player's own saves; or NULL
-    const char* episode;  // JK1
+    const char* episode;  // JK1, or JKM of Mysteries of the Sith
+    bool        mots;     // Mysteries of the Sith
     const char* level;    // 01narshadda.jkl
     const char* script;   // text of a test script, or NULL
     int         width, height;
@@ -105,7 +106,7 @@ void jkp_last_player(uint16_t* name, int size);
 void jkp_player_chosen(const uint16_t* name);
 void jkp_default_save(uint16_t* name, int size, int saves);
 bool jkp_screens_command(const char* command, const char* arg); // a test script's line
-bool jkp_missing_data(const char* folder, char* text, size_t size); // true: text says which files are not there
+bool jkp_missing_data(const char* folder, bool mots, char* text, size_t size); // true: text says which files are not there
 // jkp_engine.c
 bool jkp_next_turn(void);                    // ends a turn of the test script and starts the next; false: the script quits
 void jkp_leave(void) __attribute__((noreturn)); // out of the engine from inside a menu: jkp_engine_run returns

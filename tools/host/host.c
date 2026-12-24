@@ -4,6 +4,7 @@
 // The port on a PC, without a window: a script plays, pictures go to files.
 //     jediknight <data folder> <script> [level] [WxH] [ms a picture]
 // The level "none" starts in the menus.
+#include <unistd.h>
 #include <malloc.h>
 #include <stdarg.h>
 #include <stdlib.h>
@@ -102,7 +103,10 @@ int main(int argc, char** argv) {
     if (argc > 4) sscanf(argv[4], "%dx%d", &config.width, &config.height);
     if (argc > 5) config.step_ms = atoi(argv[5]);
     static char missing[1024];
-    if (jkp_missing_data(config.folder, missing, sizeof(missing))) jkp_fatal(missing);
+    char goo[512];
+    snprintf(goo, sizeof(goo), "%s/resource/JKMRES.GOO", config.folder);
+    if (access(goo, R_OK) == 0) config.mots = true, config.episode = "JKM";
+    if (jkp_missing_data(config.folder, config.mots, missing, sizeof(missing))) jkp_fatal(missing);
     config.trace   = getenv("JKP_TRACE") != NULL;
     config.players = getenv("JKP_PLAYERS");
     int result = jkp_engine_run(&config);
