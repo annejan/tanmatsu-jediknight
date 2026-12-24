@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 
 #include "Devices/sithConsole.h"
+#include "Gameplay/sithInventory.h"
 #include "General/stdBitmap.h"
 #include "General/stdFont.h"
 #include "Gui/jkGUI.h"
@@ -22,6 +23,7 @@
 #include "Main/jkGame.h"
 #include "Main/jkMain.h"
 #include "Main/jkSmack.h"
+#include "Main/jkStrings.h"
 #include "Platform/wuRegistry.h"
 #include "Win95/Video.h"
 #include "Win95/Window.h"
@@ -102,6 +104,20 @@ static jkGuiElement* focus_of(jkGuiMenu* menu);
 static void draw_focus(overlay_t* o) {
     jkGuiMenu*    menu = jkGuiRend_menuNestDepth ? jkGuiRend_activeMenu : NULL;
     jkGuiElement* e    = menu ? focus_of(menu) : NULL;
+    if (e && e->type == ELEMENT_PICBUTTON) { // a Force power
+        const rdRect* r = &e->rect;
+        for (int i = -3; i <= 9; i++) {
+            put(o, r->x + i, r->y - 3, o->light);
+            put(o, r->x - 3, r->y + i, o->light);
+            put(o, r->x + r->width + 2 - i - 3, r->y - 3, o->light);
+            put(o, r->x + r->width + 2, r->y + i, o->light);
+            put(o, r->x + i, r->y + r->height + 2, o->light);
+            put(o, r->x - 3, r->y + r->height + 2 - i - 3, o->light);
+            put(o, r->x + r->width + 2 - i - 3, r->y + r->height + 2, o->light);
+            put(o, r->x + r->width + 2, r->y + r->height + 2 - i - 3, o->light);
+        }
+        return;
+    }
     if (!e || (e->type != ELEMENT_TEXTBUTTON && e->type != ELEMENT_CHECKBOX && e->type != ELEMENT_SLIDER)) return;
     int middle = e->rect.y + e->rect.height / 2, left = e->rect.x, width = e->rect.width;
     if (e->type == ELEMENT_TEXTBUTTON && e->wstr) {
@@ -225,6 +241,9 @@ static void move_focus(jkGuiMenu* menu, int dx, int dy) {
         int c = 4 * ahead + 8 * aside + centre;
         if (c < cost) cost = c, best = e;
     }
+    // From above, OK comes before Cancel or Quit beside it.
+    jkGuiElement* ok = menu->pReturnKeyShortcutElement;
+    if (best && dy > 0 && best->hoverId == -1 && ok && ok != from && can_focus(ok) && ok->rect.y == best->rect.y) best = ok;
     if (best) set_focus(menu, best);
 }
 
@@ -283,13 +302,16 @@ void jkp_menu_opened(jkGuiMenu* menu) {
         if (!first) first = e;
         // The setup's buttons to its pages: 100 to 104, those below "controls" from 105.
         if (e->type == ELEMENT_TEXTBUTTON && e->hoverId >= 100 && e->hoverId <= 108 && (!page || (page->hoverId < 105 && e->hoverId >= 105))) page = e;
+        // Force powers with a "reset": there are stars to give.
+        if (e->type == ELEMENT_TEXTBUTTON && e->hoverId == 0 && first->type == ELEMENT_PICBUTTON) page = first;
         if (!control && (e->type == ELEMENT_CHECKBOX || e->type == ELEMENT_SLIDER)) control = e;
     }
     for (int i = 0; i < 8 && !is_dialog(menu); i++)
         if (s_left[i].menu == menu && s_left[i].state == s_state && can_focus(&menu->paElements[s_left[i].element]))
             back = &menu->paElements[s_left[i].element];
-    jkGuiElement* e = menu->focusedElement;                       // a list or a text field
-    if (!e || !can_focus(e)) e = back;
+    jkGuiElement* e = menu->focusedElement;
+    if (e && (!can_focus(e) || (e->type != ELEMENT_LISTBOX && e->type != ELEMENT_TEXTBOX))) menu->focusedElement = e = NULL;
+    if (!e) e = back;
     if (!e) e = control ? control : page;
     if (!e) e = menu->pReturnKeyShortcutElement;
     if (!e || !can_focus(e)) e = first;
@@ -300,7 +322,7 @@ void jkp_menu_opened(jkGuiMenu* menu) {
         if (t->bIsVisible) text_of(t, title, sizeof(title));
     jkp_log("MENU %s: %s%s", title, e ? text_of(e, focus, sizeof(focus)) : "no focus", e == menu->focusedElement ? " (field)" : "");
     if (is_map(menu)) {
-        static const char16_t help[] = u"Arrows: turn   W A S D: move   + -: zoom   O: orbit   R: reset   Enter: back";
+        static const char16_t help[] = u"Arrows turn, WASD move, + - zoom, O orbit, R reset";
         menu->paElements[0].wstr = help;
         jkGuiRend_UpdateAndDrawClickable(&menu->paElements[0], menu, 1);
     }
@@ -310,7 +332,7 @@ void jkp_menu_opened(jkGuiMenu* menu) {
 
 static uint8_t s_repeat_key;
 static uint32_t s_repeat_at;
-static bool    s_shift, s_binding;
+static bool    s_shift;
 
 static void release_keys(void) { s_repeat_key = 0; }
 
@@ -427,10 +449,7 @@ void jkp_menu_key(int dik, bool down) {
         }
         return;
     }
-    if (is_binding()) {
-        jkp_keys[dik & 255] = down;
-        return;
-    }
+    if (is_binding()) return;
     if (is_map(menu) && map_key(menu, dik, down)) return;
     if (!down) {
         if (s_repeat_key == dik) s_repeat_key = 0;
@@ -449,7 +468,14 @@ bool jkp_menu_event(const jkp_event_t* event) {
     if (jkp_in_game()) return false;
     jkGuiMenu* menu = jkGuiRend_menuNestDepth ? jkGuiRend_activeMenu : NULL;
     switch (event->kind) {
-        case JKP_EV_KEY: jkp_menu_key(event->code, event->down); break;
+        case JKP_EV_KEY:
+            if (event->down && s_pointer) s_pointer = false, s_dirty = true;
+            // The keyboard page reads the key to bind as the game does. And a key
+            // that a menu saw go down can go up in the game, or the other way round.
+            if (is_binding()) return false;
+            jkp_menu_key(event->code, event->down);
+            if (!event->down) return false;
+            break;
         case JKP_EV_CHAR:
             if (menu && !is_binding() && event->code >= 32) message(WM_CHAR, event->code, 0);
             break;
@@ -481,11 +507,7 @@ bool jkp_menu_event(const jkp_event_t* event) {
 
 int jkp_menu_turn(void) {
     if (!jkp_next_turn()) jkp_leave();
-    bool binding = is_binding();
-    if (binding && !s_binding) memset(jkp_keys, 0, 256); // the key that started it is not the answer
     jkp_pump();
-    if (s_binding && !is_binding()) memset(jkp_keys, 0, 256);
-    s_binding = binding;
     jkGuiMenu* menu = jkGuiRend_activeMenu;
     if (s_repeat_key && menu && !is_binding() && (int32_t)(jkp_time_ms() - s_repeat_at) >= 0) {
         s_repeat_at = jkp_time_ms() + 80;
@@ -529,6 +551,14 @@ void jkp_default_save(uint16_t* name, int size, int saves) {
     put_text(name, size, text);
 }
 
+// The status display writes an item's name when it is chosen, but the engine
+// kept only 7 letters of it. The numbers are those of misc/items.dat.
+const char* jkp_item_name(int type) {
+    static const char* const names[] = {"Bacta tank", "IR goggles", "Field light", "Imperial key", "Wrench", "Data disk",
+                                        "Red key", "Blue key", "Yellow key", "Blue wrench", "Yellow wrench", "Green key"};
+    return type >= 40 && type < 52 ? names[type - 40] : sithInventory_g_aTypes[type].fpath;
+}
+
 // --- When something is wrong ---
 
 static void narrow(char* out, size_t size, const uint16_t* text) {
@@ -544,6 +574,15 @@ void jkp_message_box(const uint16_t* text, const uint16_t* caption) {
     jkp_log("ERROR %s", line);
     if (jkp_config.level || !jkGuiRend_activeMenu && !jkGui_stdFonts[0]) jkp_fatal(line);
     jkGuiDialog_ErrorDialog((char16_t*)caption, (char16_t*)text);
+}
+
+void jkp_film_missing(const char* path) {
+    char16_t    text[128];
+    char        line[128];
+    const char* name = strrchr(path, '\\');
+    snprintf(line, sizeof(line), "This film is not on the SD card: resource/video/%s", name ? name + 1 : path);
+    put_text(text, 128, line);
+    jkGuiDialog_ErrorDialog(jkStrings_GetUniStringWithFallback("GUI_VIEWCUTSCENES"), text);
 }
 
 void jkp_engine_error(const char* text) {
@@ -578,7 +617,8 @@ bool jkp_screens_command(const char* command, const char* arg) {
     if (!strcmp(command, "console")) { // a cheat or command as in the game: kill, endlevel, red5
         char line[64];
         snprintf(line, sizeof(line), "%s", arg);
-        if (!jkDev_TryCommand(line)) sithConsole_ExeCommand(line);
+        if (!sithPlayer_g_pLocalPlayerThing) jkp_log("script: no game for %s", line);
+        else if (!jkDev_TryCommand(line)) sithConsole_ExeCommand(line);
         return true;
     }
     if (strcmp(command, "state")) return false;

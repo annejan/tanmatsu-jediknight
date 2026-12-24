@@ -176,6 +176,8 @@ PATCHES = {
          "    while ( v14 );\n    jkp_player_chosen(jkPlayer_playerShortName);\n    jkGuiRend_DarrayFree(&a1a);\n"),
     ],
     "Gui/jkGUIMain.c": [
+        ("                stdPrintf(pHS->errorPrint, \".\\\\Gui\\\\jkGUIMain.c\", 297, \"Cannot find cutscene '%s'.\\n\", v6);\n",
+         "                (void)v6;\n                jkp_film_missing(v12);\n"),
         # No mods, no multiplayer: close the gaps.
         ('3, {130, 430, 150, 40}, 1, 0, 0, 0, 0, 0, {0}, 0},\n    {ELEMENT_TEXTBUTTON, 17, 2, u"Expansions & Mods", 3, {370, 430, 150, 40}, 1,',
          '3, {250, 430, 150, 40}, 1, 0, 0, 0, 0, 0, {0}, 0},\n    {ELEMENT_TEXTBUTTON, 17, 2, u"Expansions & Mods", 3, {370, 430, 150, 40}, 0,'),
@@ -205,6 +207,9 @@ PATCHES = {
         ("        JK_FREE(jkCredits_pVbuffer2);\n", "        stdDisplay_VBufferFree(jkCredits_pVbuffer2);\n"),
         ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
          "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
+    ],
+    "Gameplay/sithInventory.c": [
+        ("    jkDev_DebugLog(sithInventory_g_aTypes[typeId].fpath);\n", "    jkDev_DebugLog(jkp_item_name(typeId));\n"),
     ],
     # --- end of the menus ---
     "Win95/Video.c": [
@@ -276,7 +281,7 @@ PATCHES = {
 
 # Files that need the port's header.
 HEADER_AFTER = {
-    "Gui/jkGUIDialog.c", "Gui/jkGUIRend.c", "Gui/jkGUIPlayer.c", "Gui/jkGUISaveLoad.c", "jk.c",
+    "Gui/jkGUIDialog.c", "Gui/jkGUIMain.c", "Gui/jkGUIRend.c", "Gui/jkGUIPlayer.c", "Gui/jkGUISaveLoad.c", "jk.c", "Gameplay/sithInventory.c",
     "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }

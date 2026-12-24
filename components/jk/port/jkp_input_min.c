@@ -71,10 +71,15 @@ bool jkp_min_command(const char* command, const char* arg) {
 
 void jkp_pump(void) {
     jkp_event_t event;
-    while (jkp_event_next(&event)) {
+    int         pressed = -1;
+    while (s_in != s_out) {
+        // The game reads the keys once a picture: a key goes up in a later one.
+        if (!s_events[s_out % 64].down && s_events[s_out % 64].code == pressed) break;
+        jkp_event_next(&event);
         if (jkp_menu_event(&event)) continue;
         if (event.kind != JKP_EV_KEY) continue;
         jkp_keys[event.code & 255] = event.down;
-        if (event.down && event.code == 0x01) Window_msg_main_handler(g_hWnd, WM_KEYFIRST, VK_ESCAPE, 0);
+        if (event.down) pressed = event.code;
+        if (event.down && event.code == 0x01 && jkp_in_game()) Window_msg_main_handler(g_hWnd, WM_KEYFIRST, VK_ESCAPE, 0);
     }
 }
