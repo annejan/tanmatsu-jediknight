@@ -158,10 +158,22 @@ PATCHES = {
         ('        stdJSON_SaveBool(ext_fpath, "bSoftwareRenderer", rdroid_bSoftwareRenderer);\n', ""),
         ('        rdroid_bSoftwareRenderer = stdJSON_GetBool(ext_fpath, "bSoftwareRenderer", rdroid_bSoftwareRenderer);\n',
          "        rdroid_bSoftwareRenderer = 1;\n"),
+        ('#include "Devices/sithControl.h"\n', '#include "Devices/sithConsole.h"\n#include "Devices/sithControl.h"\n'),
+        ("        stdConffile_CloseWrite();\n#ifdef TARGET_DREAMCAST\n        dcStorage_Flush(); // Added: persist",
+         "        stdConffile_CloseWrite();\n"
+         "        if (!jkp_write_ok()) sithConsole_PrintWString(u\"The settings could not be saved. Is the SD card full?\");\n"
+         "#ifdef TARGET_DREAMCAST\n        dcStorage_Flush(); // Added: persist"),
+        # A damaged player does not open here at all: that is a reason to repair, or the game would end.
+        ("    if (!util_FileExistsLowLevel(fpath))\n        return 0;\n\n    stdString_snprintf(bakPath,",
+         "    stdString_snprintf(bakPath,"),
         # A damaged file could write past the end of the list.
         ("                for (int i = 0; i < jkPlayer_setNumCutscenes; i++)\n                {\n                    if ( !stdConffile_ReadArgs() )\n",
          "                if (jkPlayer_setNumCutscenes < 0 || jkPlayer_setNumCutscenes > 32) jkPlayer_setNumCutscenes = 0;\n"
          "                for (int i = 0; i < jkPlayer_setNumCutscenes; i++)\n                {\n                    if ( !stdConffile_ReadArgs() )\n"),
+    ],
+    "Devices/sithControl.c": [
+        # Without the flag of a key the pad's button to crouch was lost at the next start.
+        ("INPUT_FUNC_DUCK, KEY_JOY1_B2, 0); // b\n", "INPUT_FUNC_DUCK, KEY_JOY1_B2, 2); // b\n"),
     ],
     # --- Saved games ---
     "engine_config.h": [

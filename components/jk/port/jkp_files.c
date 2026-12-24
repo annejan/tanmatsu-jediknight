@@ -26,10 +26,12 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "jk.h"
@@ -40,8 +42,8 @@
 #define ALIGNED      128 // the card's DMA and the L2 cache
 #define BLOCK_SIZE   (16 * 1024)
 #define BLOCKS       96 // 1.5 MB
-#define ARCHIVES     8
-#define OPEN_FILES   16
+#define ARCHIVES     12 // each is an open file; the card has 20
+#define OPEN_FILES   24
 #define NEW_SUFFIX   ".new"
 #define SAVE_MAGIC   0x31504B4Au // "JKP1"
 #define SAVE_HEADER  0x62Cu      // what the list of saved games reads
@@ -80,6 +82,8 @@ static uint8_t*  s_memory;
 static uint32_t  s_clock;
 static file_t    s_files[OPEN_FILES];
 static bool      s_write_ok = true;
+
+static atomic_bool s_writing, s_closed;
 
 jkp_file_stats_t jkp_file_stats;
 
@@ -179,15 +183,38 @@ static uint32_t archive_read(int id, uint32_t position, void* out, uint32_t byte
     return bytes;
 }
 
+// Room for another one: the menus open each episode on the card once, to read its name.
+static int archive_drop(void) {
+    for (int id = 0; id < ARCHIVES; id++) {
+        bool used = false;
+        for (int i = 0; i < OPEN_FILES; i++) used |= s_files[i].kind == ARCHIVE && s_files[i].archive == id;
+        if (used) continue;
+        for (int i = 0; i < BLOCKS; i++)
+            if (s_blocks[i].archive == id) s_blocks[i] = (block_t){.archive = -1};
+        archive_t* a = &s_archives[id];
+        if (a->fd >= 0) close(a->fd);
+        free(a->slot_of);
+        free(a->path);
+        memset(a, 0, sizeof(*a));
+        return id;
+    }
+    return -1;
+}
+
 static int archive_open(const char* path) {
     int id = -1;
     for (int i = 0; i < ARCHIVES; i++) {
         if (s_archives[i].path && !strcasecmp(s_archives[i].path, path)) return i;
         if (!s_archives[i].path && id < 0) id = i;
     }
-    if (id < 0) return -1;
     int fd = open(path, O_RDONLY);
     if (fd < 0) return -1;
+    if (id < 0) id = archive_drop();
+    if (id < 0) {
+        jkp_log("FILES more than %d archives in use, %s is left out", ARCHIVES, path);
+        close(fd);
+        return -1;
+    }
     if (!s_memory) {
         s_memory = aligned(BLOCKS * BLOCK_SIZE);
         if (!s_memory) jkp_fatal("Not enough memory to read the game's files.");
@@ -299,7 +326,8 @@ static bool player_is_good(const uint8_t* data, uint32_t size) {
     unsigned check = 0;
     int      mark  = (int)size - (int)(sizeof(PLAYER_END) - 1 + 9);
     if (size < 40) return false;
-    if (memcmp(data + mark, PLAYER_END, sizeof(PLAYER_END) - 1)) return strstr((const char*)data, PLAYER_END) == NULL;
+    if (memcmp(data + mark, PLAYER_END, sizeof(PLAYER_END) - 1)) // the last part must be there, or it was cut off
+        return strstr((const char*)data, PLAYER_END) == NULL && strstr((const char*)data, "numCutscenes") != NULL;
     sscanf((const char*)data + mark + sizeof(PLAYER_END) - 1, "%x", &check);
     return check == crc(0, data, mark);
 }
@@ -376,8 +404,7 @@ static bool same_as_on_card(const char* path, const void* data, uint32_t size) {
     return same;
 }
 
-// `data` should be aligned, for speed only.
-bool jkp_file_replace(const char* path, const void* data, uint32_t size) {
+static bool replace(const char* path, const void* data, uint32_t size) {
     char part[210];
     snprintf(part, sizeof(part), "%s" NEW_SUFFIX, path);
     if (same_as_on_card(path, data, size)) return true;
@@ -416,6 +443,20 @@ bool jkp_file_replace(const char* path, const void* data, uint32_t size) {
     }
     jkp_log("FILES could not write %s: %u of %u bytes, error %d", path, (unsigned)done, (unsigned)size, error);
     return false;
+}
+
+// `data` should be aligned, for speed only.
+bool jkp_file_replace(const char* path, const void* data, uint32_t size) {
+    atomic_store(&s_writing, true);
+    bool good = !atomic_load(&s_closed) && replace(path, data, size);
+    atomic_store(&s_writing, false);
+    return good;
+}
+
+// Any task, before a restart: a write that is busy ends first, and no other begins.
+void jkp_files_close(void) {
+    atomic_store(&s_closed, true);
+    for (int i = 0; i < 300 && atomic_load(&s_writing); i++) nanosleep(&(struct timespec){.tv_nsec = 10000000}, NULL);
 }
 
 // .new files that a power cut left. Only the players' folders have them.
@@ -473,8 +514,7 @@ static stdFile_t file_open(const char* name, const char* mode) {
     if (!n || f->path[n - 1] == '/') return 0;
     if (mode[0] == 'w') {
         f->room = is_save(f->path) ? 704 * 1024 : 8 * 1024; // the largest saved game is 675 KB
-        f->data = aligned(f->room);
-        if (!f->data) return 0;
+        f->data = aligned(f->room); // without memory the file fails when it is closed, with a message
         f->kind = WRITER;
     } else if (n > 4 && (!strcasecmp(f->path + n - 4, ".gob") || !strcasecmp(f->path + n - 4, ".goo"))) {
         f->archive = archive_open(f->path);

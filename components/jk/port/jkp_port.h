@@ -82,6 +82,7 @@ jkp_save_state_t jkp_save_check(const char* path);           // reads the whole 
 intptr_t         jkp_open_save_header(const char* path);     // like fileOpen, but only the header is there
 void             jkp_settings_turn(void);                    // each picture and menu turn: writes changed settings
 void             jkp_settings_write(void);                   // now: before the end
+void             jkp_files_close(void);                      // any task, before a restart: waits for a write that is busy
 void             jkp_settings_forget(const char* folder);    // a player who is deleted
 bool             jkp_files_command(const char* command, const char* arg); // script: save, load, level, die (jkp_tour.c)
 void             jkp_tour_line(const char* line);                         // script: "tour"
