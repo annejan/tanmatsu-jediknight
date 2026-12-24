@@ -4,9 +4,13 @@
 // The sound's machine side on a PC: no threads. After each step of the game's
 // clock the mixer makes the blocks that belong to that time, so a run gives
 // the same samples each time. JKP_WAV=<file> writes them.
-#include <math.h>
+//
+// JKP_THREADS=1 is for finding races: a thread for the mixer and one for the
+// worker, as on the badge, both as fast as they can. No WAV file then.
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "jkp_audio.h"
 #include "jkp_port.h"
@@ -23,11 +27,28 @@ void* jkp_big_alloc(size_t size) {
     return memset(p, 0, size);
 }
 void jkp_big_free(void* p) { free(p); }
-void jkp_audio_lock(void) {}
-void jkp_audio_unlock(void) {}
+
+static bool            s_threads;
+static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+void jkp_audio_lock(void) {
+    if (s_threads) pthread_mutex_lock(&s_lock);
+}
+void jkp_audio_unlock(void) {
+    if (s_threads) pthread_mutex_unlock(&s_lock);
+}
+static void* mixer(void* arg) {
+    int16_t block[2 * JKP_BLOCK];
+    for (;;) jkp_audio_fill(block), usleep(20);
+}
+static void* worker(void* arg) {
+    for (;;)
+        if (!jkp_audio_work()) usleep(100);
+}
 void jkp_audio_wake(void) {}
 void jkp_audio_stop(void) {}
-void jkp_nap(void) {}
+void jkp_nap(void) {
+    if (s_threads) usleep(100);
+}
 
 static void header(uint32_t bytes) {
     const uint32_t h[] = {0x46464952, bytes + 36, 0x45564157, 0x20746d66, 16, 0x00020001, JKP_RATE, JKP_RATE * 4, 0x00100004,
@@ -48,13 +69,20 @@ bool jkp_audio_start(void) {
     if (s_on) return true;
     s_on      = true;
     s_from_ms = jkp_time_ms();
+    if (getenv("JKP_THREADS")) {
+        pthread_t thread;
+        s_threads = true;
+        pthread_create(&thread, NULL, mixer, NULL);
+        pthread_create(&thread, NULL, worker, NULL);
+        return true;
+    }
     const char* name = getenv("JKP_WAV");
     if (name && (s_wav = fopen(name, "wb"))) header(0);
     return true;
 }
 
 void jkp_sound_turn(void) {
-    if (!s_on) return;
+    if (!s_on || s_threads) return;
     int64_t t = jkp_clock_us();
     while (jkp_audio_work()) {}
     s_work_us += jkp_clock_us() - t;
@@ -71,4 +99,7 @@ void jkp_sound_turn(void) {
         while (jkp_audio_work()) {}
     }
 }
-void jkp_sound_end(void) { finish(); }
+void jkp_sound_end(void) {
+    finish();
+    jkp_sound_report();
+}

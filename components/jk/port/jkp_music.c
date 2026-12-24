@@ -253,6 +253,7 @@ static void ask(int from, int to, bool playing) {
 int stdMci_Startup() {
     stdMci_bInitted = 1;
     stdMci_bIsGOG   = 1;
+    stdMci_SetVolume(sithSoundMixer_globalVolume); // the credits play without setting it
     return jkp_audio_start();
 }
 void stdMci_Shutdown() {

@@ -23,7 +23,8 @@ static SemaphoreHandle_t s_lock; // a mutex: the worker is raised when the mixer
 static StaticSemaphore_t s_lock_memory;
 static TaskHandle_t      s_worker;
 static bool              s_on;
-static uint32_t          s_blocks, s_us, s_worst_us;
+static volatile uint32_t s_mixer_left;
+static volatile uint32_t s_blocks, s_us, s_worst_us;
 
 void* jkp_big_alloc(size_t size) { return heap_caps_aligned_calloc(128, 1, size, MALLOC_CAP_SPIRAM); }
 void  jkp_big_free(void* p) { heap_caps_free(p); }
@@ -46,17 +47,20 @@ static void fill(int16_t* samples, int frames) {
     const uint32_t took = (uint32_t)(esp_timer_get_time() - before);
     if (took > s_worst_us) s_worst_us = took;
     s_us += took;
-    if (++s_blocks == 30 * JKP_RATE / JKP_BLOCK) {
-        ESP_LOGI(TAG, "mixer: %u us for a block of %d us, at most %u", (unsigned)(s_us / s_blocks),
-                 (int)(JKP_BLOCK * 1000000LL / JKP_RATE), (unsigned)s_worst_us);
-        s_blocks = s_us = s_worst_us = 0;
-    }
+    if (!(s_blocks++ & 1023)) s_mixer_left = uxTaskGetStackHighWaterMark(NULL);
 }
 
 static void worker(void* arg) {
     for (;;) {
         // The ring of the music holds 1.5 s: looking 20 times a second is enough.
         if (!jkp_audio_work()) ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(50));
+        // Written here: the mixer's stack is too small for the log.
+        if (s_blocks >= 30 * JKP_RATE / JKP_BLOCK) {
+            ESP_LOGI(TAG, "mixer: %u us for a block of %d us, at most %u; stacks: %u and %u bytes left", (unsigned)(s_us / s_blocks),
+                     (int)(JKP_BLOCK * 1000000LL / JKP_RATE), (unsigned)s_worst_us, (unsigned)s_mixer_left,
+                     (unsigned)uxTaskGetStackHighWaterMark(NULL));
+            s_blocks = s_us = s_worst_us = 0;
+        }
     }
 }
 
@@ -79,7 +83,9 @@ bool jkp_audio_start(void) {
 
 // Before the restart to the launcher: the codec would repeat the last block.
 void jkp_audio_stop(void) {
-    if (s_on) tpk_audio_stop();
+    if (!s_on) return;
+    tpk_audio_stop();
+    jkp_sound_report();
 }
 
 void jkp_sound_turn(void) {}

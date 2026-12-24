@@ -50,7 +50,8 @@ struct jkp_sound {
 };
 
 static struct {
-    int count, bytes, most_bytes, loads, plays;
+    int bytes, most_bytes, loads, plays;
+    int64_t read;
 } s_stats;
 
 // --- Reading in the worker ---
@@ -130,6 +131,7 @@ int jkp_sound_fetch(stdSound_buffer_t* sound, int fd, void* buffer, int bytes) {
     jkResFile*     file = &jkRes_aFiles[fd - 1];
     GobFileHandle* gob  = file->useLowLevel ? NULL : file->gobHandle;
     s_stats.loads++;
+    s_stats.read += bytes;
     if (!gob || !gob->entry || !gob->parent || gob->bIsMemoryMapped) return pSithHS->fileRead(fd, buffer, bytes);
     const uint32_t at = gob->entry->fileOffset + gob->offset;
     // Not past the end of the file in the archive.
@@ -190,9 +192,10 @@ int stdSound_Startup() {
     jkGuiSound_b3DSound = 0; // the engine's own distance and pan
     return jkp_audio_start();
 }
-void stdSound_Shutdown() {
-    if (s_stats.loads)
-        jkp_log("SOUND %d loads, %d plays, at most %d KB", s_stats.loads, s_stats.plays, s_stats.most_bytes / 1024);
+void stdSound_Shutdown() {}
+void jkp_sound_report(void) {
+    jkp_log("SOUND %d played, %d read from the archive (%d KB); at most %d KB in memory", s_stats.plays, s_stats.loads,
+            (int)(s_stats.read / 1024), s_stats.most_bytes / 1024);
 }
 void stdSound_SetMenuVolume(flex_t volume) { jkp_effects_volume = stdSound_fMenuVolume = volume; }
 

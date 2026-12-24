@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 #
 # The engine's static data without start values goes to PSRAM. The platform
-# file's stays in internal RAM.
+# files' stays in internal RAM (jkp_audio_tanmatsu.c: a mutex, 200 bytes).
 
 [scheme:jkp_extram_bss]
 entries:
@@ -15,3 +15,4 @@ entries:
     if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
         * (jkp_extram_bss)
         jkp_tanmatsu (default)
+        jkp_audio_tanmatsu (default)

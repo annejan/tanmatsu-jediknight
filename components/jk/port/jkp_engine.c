@@ -202,7 +202,6 @@ int jkp_engine_run(const jkp_config_t* config) {
     int64_t begin = jkp_clock_us();
     s_since       = begin;
     OpenJKDF2_Globals_Reset();
-    jkGuiSound_musicVolume = 0.7f; // upstream has none: 0, silence
     jkGuiTitle_bSkipLoadingWait    = 1;
     openjkdf2_bIsLowMemoryPlatform = 1;
     Window_xSize = config->width;

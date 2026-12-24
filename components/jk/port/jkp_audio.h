@@ -31,6 +31,7 @@ void jkp_audio_fill(int16_t* out); // the next JKP_BLOCK frames, stereo
 bool jkp_audio_work(void);         // one piece of work; false: nothing to do
 bool jkp_sound_work(void);
 bool jkp_music_work(void);
+void jkp_sound_report(void);       // in the log: how much was loaded
 
 // --- Sounds that play from memory ---
 // The memory belongs to jkp_sound.c. All but the volumes and the step is
