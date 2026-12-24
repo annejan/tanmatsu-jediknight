@@ -1,0 +1,25 @@
+# The things in the pocket, used with U.
+level s1l1_rebelbase.jkl
+at 60 still 1
+at +1 console invincible on
+each ITEM BIN: bacta 40, goggles 41, light 42, clothes 52, explosive 53, holocron 54
+at +5 give $BIN 2
+at +0 health 50
+at +1 item $BIN
+at +2 bins $ITEM.a
+at +0 hit u
+at +25 bins $ITEM.b
+at +0 view $ITEM
+at +0 player $ITEM
+at +0 shot $ITEM
+at +1 hit u
+expect player("$ITEM").item == $BIN
+end
+at +25 bins off
+at +0 view off
+at +1 quit
+expect player("bacta").health == 80 and bins("bacta.b")[40] == 1
+expect on("goggles.b", 41) and view("goggles").filter == "0,1,0"
+expect on("light.b", 42) and int(view("light").actor, 16) & 4
+expect on("clothes.b", 52)
+expect not on("off", 41) and not on("off", 42) and not on("off", 52) and view("off").filter == "0,0,0"

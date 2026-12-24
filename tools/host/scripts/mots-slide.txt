@@ -11,3 +11,6 @@ at +2 axis lx -32000
 at +30 axis lx 0
 at +5 player d
 at +2 quit
+expect player("b").x < player("a").x - 0.1
+expect player("c").x > player("b").x + 0.1
+expect player("d").x < player("c").x - 0.1

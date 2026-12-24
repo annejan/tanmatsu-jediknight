@@ -1,0 +1,24 @@
+# Under water in the swamp: swim, come up, a saved game in the water.
+level s5l2_darkswamp.jkl
+at 60 still 1
+at +1 console invincible on
+at +1 swim
+at +10 player under
+at +0 view under
+at +0 shot under
+at +1 down up
+at +30 up up
+at +1 player forward
+at +1 down jump
+at +60 up jump
+at +1 player up
+at +0 shot up
+at +1 save sw
+at +10 load sw
+at +10 player loaded
+at +0 view loaded
+at +2 quit
+expect int(view("under").sector, 16) & 2 and int(view("under").thing, 16) & 0x2000000 and view("under").tint != "0.00,0.00,0.00"
+expect abs(player("forward").y - player("under").y) > 0.2
+expect player("up").z > player("forward").z + 0.2
+expect abs(player("loaded").z - player("up").z) < 0.1 and int(view("loaded").thing, 16) & 0x2000000

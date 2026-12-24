@@ -1,0 +1,11 @@
+# A door and a lift move when they are used.
+level s1l1_rebelbase.jkl
+at 60 still 1
+at +2 cog 00_door.cog 1 0
+at +15 cog 00_door.cog 0 0
+at +2 cog 00_elev_switch.cog 0 1
+at +1 cog 00_elev_switch.cog 1 0
+at +30 cog 00_elev_switch.cog 0 1
+at +5 quit
+expect abs(cog(1).x - cog(0).x) > 0.1
+expect cog(4).z > cog(2).z + 0.1

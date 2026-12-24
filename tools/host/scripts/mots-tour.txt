@@ -1,0 +1,9 @@
+# All 14 levels in one go: load, look, walk, shoot, save, load; at the end the memory and each level's music.
+# The tracks are what stdMci and the levels' 00_soundtrack.cog make of start, end and loop.
+level s1l1_rebelbase.jkl
+tour
+set autosave 1
+expect log("TOUR END: 0 problems")
+expect int(log_number("most memory ([0-9]+) KB")) < 20500
+expect int(log_number("KB, lost ([0-9]+) KB")) < 1024
+expect first_music() == {"s1l1": 13, "s1l2": 6, "s1l3": 13, "s1l4": 12, "s2l1": 10, "s2l2a": 4, "s2l2b": 6, "s2l4": 10, "s4l1": 14, "s4l2": 14, "s4l3": 10, "s5l2": 14, "s5l3": 8, "s5l4": 9}

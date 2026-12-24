@@ -1,0 +1,213 @@
+# Everybody who lives in the 14 levels: each is made, moves and fights for two seconds, and has life when it starts.
+level s1l1_rebelbase.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: stormtroop2_m, stormtroop4_m, st_11_m, scouttrooper_m, stormtroop3_m, scouttrooper, atst_newdrvr, r5, rcommando, robotsentry, stormtroop2, rofficer, atatpilot
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s1l1
+at +5 level s1l2_astcrust.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: mousebot, probedroid, iofficer_m, atatpilot_m, tiepilot_m, icommando, icommandorpt_m, roundturret, boxturret, securitycamera, iofficer, iofficer2_m, torturedroid
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s1l2
+at +5 level s1l3_astcore.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: powerdroid, securitygun, assassindroid, remote
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s1l3
+at +5 level s1l4_astdestruct.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: stormtroop_m, r2, icommando_m
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s1l4
+at +5 level s2l1_palace.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: gammorean, reeyeesgun, reeyees, reeyeess, tuskan, preeyeesgun, ug, ugsit, pgreedo, preeyeesfist, reeyeesfist, preeyees, greedo, pithorian, ithorian, reeyeescw
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s2l1
+at +5 level s2l2a_katraasii.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: woman2, weequay, u2, reeyeesbhfist, man1, seethreepio, reeyeesbh, reeyeesbhs, reeyeesbhgun, woman1, nwoman1, nman1, abronmar, nwoman2, stormtroop3, tuskangun
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s2l2a
+at +5 level s2l2b_katraasii.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: man2, bossk, bosskrld, mwoman1, nman2
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s2l2b
+at +5 level s2l4_stronghold.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: rancor, reeyeespris, maraactor
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s2l4
+at +5 level s4l1_escortship.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: pirateraider4, pirateraider3, piratebattler3, piratebattler4, pirateraider2, pirateraider1, loaderdroid2, piratebattler2, r2_good
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s4l1
+at +5 level s4l2_shipyards.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: constructiondroid, loaderdroid, loaderdroids4l2
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s4l2
+at +5 level s4l3_kaerobanibase.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: pirateped4, pirateped1, noghri, sucker
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s4l3
+at +5 level s5l2_darkswamp.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: mynok, wampaswamp, ysalamari, dianoga, dartflower, darkmara, darkmaraboss
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s5l2
+at +5 level s5l3_uppersith.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: statue1, statue0, vornskr, kyleactor
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s5l3
+at +5 level s5l4_lowersith.jkl
+at +60 console invincible on
+at +1 console diediedie
+each E: darkkyle, darkkyleboss, dartflower_g, darkundead2, darkundead
+at +1 health 100
+at +0 give 60 200
+at +0 look 0 0
+at +0 spawn $E 0.7
+at +3 target $E
+at +9 shot $E
+at +1 down fire
+at +45 up fire
+expect target("$E").health > 0
+end
+at +0 state s5l4
+at +2 quit
+expect len(levels) == 14

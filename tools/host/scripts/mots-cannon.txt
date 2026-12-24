@@ -1,0 +1,41 @@
+# The E-WEB: sit down, fire, turn, a saved game in the seat, stand up.
+level s1l2_astcrust.jkl
+at 60 still 1
+at +1 console diediedie
+at +1 near eweb 0.2
+at +2 look 0 -25
+at +2 player before
+at +1 give 92 500
+at +1 hit enter
+at +40 player seat
+at +0 view seat
+at +0 count seat +eweb
+at +0 shot seat
+at +1 down fire
+at +20 up fire
+at +5 bins fired
+at +1 save ew
+at +3 mouse 100 60
+at +5 player turned
+at +0 shot turned
+at +1 down fire2
+at +10 up fire2
+at +5 bins fired2
+at +1 load ew
+at +20 player loaded
+at +0 count loaded +eweb
+at +0 bins loaded
+at +0 shot loaded
+at +5 arm 122
+at +40 player up
+at +0 view up
+at +0 count up +eweb
+at +0 shot up
+at +2 quit
+expect player("seat").weapon == 130 and view("seat").focus == 8 and count("seat").all == 1
+expect bins("fired")[92] < 500 and bins("fired2")[92] < bins("fired")[92]
+expect abs(player("turned").pitch) <= 30 and player("turned").yaw != player("seat").yaw
+expect player("loaded").weapon == 130 and bins("loaded")[92] == bins("fired")[92]
+expect first("loaded").attach == 4 and first("loaded").z == first("seat").z
+expect player("up").weapon == 122 and view("up").focus == 10 and count("up").all == 0
+expect abs(player("up").y - player("before").y) < 0.05

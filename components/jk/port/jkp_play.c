@@ -62,27 +62,31 @@ static void put_player(SithThing* player, const rdVector3* position, SithSector*
     sithCamera_Update(sithCamera_g_pCurCamera);
 }
 
-static SithThing* s_target;
-static uint32_t   s_target_is; // another thing can be in its place
+static int      s_target = -1;
+static uint32_t s_target_is; // another thing can be in its place, or another level
 
-static bool target_there(void) { return s_target && s_target->type && s_target->signature == s_target_is; }
+static SithThing* target_there(void) {
+    if (s_target < 0 || s_target > sithWorld_g_pCurrentWorld->numThings) return NULL;
+    SithThing* thing = &sithWorld_g_pCurrentWorld->aThings[s_target];
+    return thing->type && thing->signature == s_target_is ? thing : NULL;
+}
 
 static void spawn(SithThing* player, const char* name, float distance) {
     SithThing* kind = template_of(name);
     if (!kind) return;
-    if (target_there()) sithThing_DestroyThing(s_target);
+    if (target_there()) sithThing_DestroyThing(target_there());
     rdVector3   place  = player->position;
     rdVector_ScaleAdd3Acc(&place, &player->orient.lvec, distance);
     SithSector* sector = sithCollision_FindSectorInRadius(player->sector, &player->position, &place, 0);
     SithThing*  made   = sector ? sithThing_CreateThingAtPos(kind, &place, &player->orient, sector, NULL) : NULL;
-    s_target           = made;
+    s_target           = made ? (int)(made - sithWorld_g_pCurrentWorld->aThings) : -1;
     s_target_is        = made ? made->signature : 0;
     jkp_log("SPAWN %s: %s", name, made ? "made" : "no room");
 }
 
 static void target(SithThing* player, const char* label) {
-    SithThing* t = s_target;
-    if (!target_there()) jkp_log("TARGET %s: type 0 health 0.0 dead 1 gone", label);
+    SithThing* t = target_there();
+    if (!t) jkp_log("TARGET %s: type 0 health 0.0 dead 1 gone", label);
     else
         jkp_log("TARGET %s: type %d health %.1f dead %d away %.2f thing %x actor %x ai %x", label, (int)t->type,
                 t->type == SITH_THING_ACTOR ? t->actorParams.health : 0.0f, (t->flags & SITH_TF_DEAD) != 0, rdVector_Dist3(&t->position, &player->position),
