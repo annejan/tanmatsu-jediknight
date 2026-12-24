@@ -46,10 +46,10 @@ level (`s1l1ocs.san`: a script calls `jkStartupCutscene`, after the level is loa
 | All 23 films against libsmusher with its fault corrected (rows 3 and 4 made 4 and 6 in `codec48.c`): picture, palette, subtitle number, sound | 11745 pictures and all sound identical, also with a wider picture buffer |
 | All 25 Smacker films, decoder before and after | 29493 pictures and their sound identical; player's shots and WAV of two films too |
 | Sound of `jkmintro.san` after the mixer, 23 s | identical |
-| 1890 damaged or cut copies of eight films, address and undefined-behaviour sanitizer | they end or are refused; no bad access, no memory lost |
+| 2190 damaged or cut copies of seven films, address and undefined-behaviour sanitizer | they end or are refused; no bad access, no memory lost |
 | Each piece of the decoder's memory refused in turn | the film is skipped, or plays without STOR; nothing lost |
 | All 9 films that open a level, each started by its own level | they open, Esc goes to the level; sound of `s1l1ocs.san` equals the file's, no sound of the level in it |
-| Memory with level and film (32-bit PC) | 15.7 to 19.2 MB; Jedi Knight's level 9 needs 20.4 MB while it loads |
+| Memory while a film plays over its level (32-bit PC) | 15.7 to 19.2 MB; Jedi Knight's level 9 needs 20.4 MB while it loads |
 | The game with both sanitizers: three films with pause, subtitles and skip | no message |
 | `s2l2aecs.san` against the real clock | 10.835 s (10.833 wanted), none late |
 | Pause, Esc, Enter, power button in a film, missing film, cut film, film - level - film - Force page - film - level | right |
