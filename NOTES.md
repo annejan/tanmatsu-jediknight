@@ -13,12 +13,13 @@
 - 2026-12-24, after playing level 1 for a minute (build bd6ee04): "the videos are not fullscreen", "game works great :-)
   love it . . I quit via menu". The films are now as wide as the panel.
 - 2026-12-24, on build 6935ca4 (films full width): "yes that looked, sounded and played great !". Not named in the answer,
-  so still open: save and load by hand, the end of level 1 with the Force stars, a gamepad.
+  so still open: save and load by hand, the end of level 1 with the Force stars. (A controller: done, see below.)
 - 2026-12-25, watching the tour of Mysteries of the Sith on the badge: "looks and sounds great", "might do with wider screen
   even (widening)", then "could be nice to PPA widen as an option". On the result: "yes .. looks great", "perfect", "wow this
   is all awesome".
 - 2026-12-25, asked whether to prepare the release and put the source in a public GitHub repository as with Dark Forces, with
-  the engine's licence explained: "yes prepare". And: "played gerat with controller". The pull request to the app repository waits until they have played more.
+  the engine's licence explained: "yes prepare". And: "played gerat with controller". During the tour of 14tower to 19A: "looks
+  and sounds great". The pull request to the app repository waits until they have played more.
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
@@ -48,6 +49,7 @@
 | Badge 2 (bd6ee04) | All parts: menus, controls, files, sound, music, films | A script went from the opening film through the menus, a film and level 01 to a save, a load and the Escape menu; no crash. Level load 3.5 s (was 11 to 14), save 0.4 s, load of a save 0.2 s in the same level. In level 01 with sound and music 32 to 37 pictures a second. Mixer 176 us for a block of 11.6 ms (1.5 % of a core). Film picture 3.5 ms, at most 12.4. Free: internal 64 KB, PSRAM 12.9 to 13.8 MB. Film 25a in full: 257 of 257 pictures shown, none late, decoded in 6.5 ms, at most 14.5. |
 | Badge 3 (6935ca4) | Films 800 pixels wide; 13 faults from a check of the whole by four testers and four doubters; a typed name replaces the offered one; test runs write in `player-test/` | Tour of all 28 level entries (build 5528c0a): 0 problems, with saves, loads, deaths and restarts. Level load 1.5 to 4.3 s, at most 23.2 MB used, 128 KB lost over the tour. Film 25a in the new size. Not tried on the badge: the power button during a load, a full card. |
 | Badge 4 (e7b5837) | Mysteries of the Sith: levels, films, menus, choice of the game. Jedi Knight has its colour effects (red flash of a hit) and the faster search for rooms. The picture is 400x200 over the whole panel; the setup has the page "Display" (wide, stretched by the PPA, original) | Tour of all 14 levels of Mysteries of the Sith (build f031bc7): 0 problems, load 3.4 to 5.2 s, at most 22.4 MB, 266 KB lost. One film in full: 130 of 130 shown, 0 late, 1.8 ms a picture, 19 at most. Walk in 03katarn, ms a picture, first and second half: 320x200 36.8 and 24.0, stretched 34.7 and 27.8, wide 41.3 and 34.0 (the way walked differs a little with the speed). Switching four times in a level works. Not tried on the badge by hand: the choice screen, the new keys, the new weapons |
+| Release 0.1.0, revision 1 (GitHub's build of the first push) | No log, no console, no test scripts. The repository is public: github.com/annejan/tanmatsu-jediknight | Before it, with the test build at 400x200: tour of 14tower to 19A, 0 problems, at most 19.3 MB, 189 KB lost; the human's own play with a controller, films included: nothing wrong in the log. The release itself is on the badge for the human to try; no tag yet |
 
 ## Lessons for the skill
 - An engine with a fixed sideways view angle loses the top and bottom in a wide picture. Keep the focal length of the 320x200
