@@ -30,6 +30,7 @@ typedef struct {
     const char* script;   // text of a test script, or NULL
     int         width, height;
     int         step_ms;  // game time for each picture; 0: the real clock
+    bool        trace;    // log each file that is opened in an archive
 } jkp_config_t;
 int  jkp_engine_run(const jkp_config_t* config);
 extern jkp_config_t jkp_config;
@@ -38,6 +39,7 @@ extern int          jkp_autosave;
 uint32_t jkp_time_ms(void);
 size_t   jkp_path(char* out, size_t size, const char* path);
 bool     jkp_is_loose(const char* path, const char* mode);
+void     jkp_opened(const char* name);
 void     jkp_video_size(uint32_t* width, uint32_t* height);
 
 // Files of an archive up to this size are read at once.

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# The engine's static data without start values goes to PSRAM. The platform
+# file's stays in internal RAM.
+
+[scheme:jkp_extram_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:jk]
+archive: libjk.a
+entries:
+    if ESP_ALLOW_BSS_SEG_EXTERNAL_MEMORY = y:
+        * (jkp_extram_bss)
+        jkp_tanmatsu (default)

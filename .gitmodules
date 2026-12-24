@@ -1,3 +1,6 @@
 [submodule "components/jk/OpenJKDF2"]
 	path = components/jk/OpenJKDF2
 	url = https://github.com/shinyquagsire23/OpenJKDF2.git
+[submodule "port-kit"]
+	path = port-kit
+	url = https://github.com/annejan/tanmatsu-port-kit.git

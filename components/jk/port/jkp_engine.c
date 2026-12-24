@@ -11,6 +11,7 @@
 //     at 90 look 45 0     turn the player's view to this yaw and pitch
 //     at 100 quit
 //     every 60            write the average times after each 60 pictures
+//     set level 03katarn.jkl | set size 320x240 | set step 33 (ms of game time a picture)
 #include "jkp_port.h"
 
 #include "Engine/rdroid.h"
@@ -61,6 +62,10 @@ bool jkp_is_loose(const char* path, const char* mode) {
         if (!strncasecmp(path, folders[i], n) && (path[n] == '/' || path[n] == '\\')) return true;
     }
     return false;
+}
+
+void jkp_opened(const char* name) {
+    if (jkp_config.trace) jkp_log("OPEN %s", name);
 }
 
 // --- Time ---
@@ -122,6 +127,24 @@ static int key_number(const char* name) {
 
 static int s_every;
 
+// "set" lines, before the engine starts.
+static void script_settings(void) {
+    static char level[64];
+    for (const char* p = jkp_config.script; p && *p;) {
+        char name[16], value[64];
+        if (sscanf(p, "set %15s %63s", name, value) == 2) {
+            if (!strcmp(name, "size")) sscanf(value, "%dx%d", &jkp_config.width, &jkp_config.height);
+            if (!strcmp(name, "step")) jkp_config.step_ms = atoi(value);
+            if (!strcmp(name, "level")) {
+                snprintf(level, sizeof(level), "%s", value);
+                jkp_config.level = level;
+            }
+        }
+        p = strchr(p, '\n');
+        if (p) p++;
+    }
+}
+
 // Before picture `frame`. False: the script ends here.
 static bool script(int frame, bool after) {
     bool go_on = true;
@@ -159,6 +182,8 @@ static bool script(int frame, bool after) {
 int jkp_engine_run(const jkp_config_t* config) {
     static char command[160]; // the engine cuts it in pieces
     jkp_config = *config;
+    script_settings();
+    config = &jkp_config;
     snprintf(command, sizeof(command), "-autostart -sp -episode %s -map %s", config->episode, config->level);
 
     int64_t begin = jkp_clock_us();

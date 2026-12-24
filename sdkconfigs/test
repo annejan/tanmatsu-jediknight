@@ -1,0 +1,3 @@
+# Added after sdkconfigs/release for make build TEST=1. The libraries and the
+# console stay silent; this port's own files log to the card (DF_TEST in the
+# CMakeLists.txt of main and components/tfe).

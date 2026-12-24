@@ -56,6 +56,7 @@ int main(int argc, char** argv) {
                            .script = script, .width = 320, .height = 200, .step_ms = 33};
     if (argc > 4) sscanf(argv[4], "%dx%d", &config.width, &config.height);
     if (argc > 5) config.step_ms = atoi(argv[5]);
+    config.trace = getenv("JKP_TRACE") != NULL;
     int result = jkp_engine_run(&config);
     jkp_log("END pictures %d checksum %08x", s_pictures, s_checksum);
     fflush(stdout);

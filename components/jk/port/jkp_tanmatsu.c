@@ -1,0 +1,231 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// The machine side of the port on the badge: the game's task, the panel,
+// the way out, the log. From tanmatsu-darkforces (df_tanmatsu.c, df_video.c,
+// 974522a), cut to what the speed test needs: no sound, no USB, no keys but
+// the power button.
+#include "jkp_tanmatsu.h"
+
+#include <errno.h>
+#include <stdarg.h>
+#include <stdatomic.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "bsp/device.h"
+#include "bsp/input.h"
+#include "esp_attr.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_memory_utils.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
+#include "freertos/task.h"
+#include "jkp_port.h"
+#include "tpk_crashlog.h"
+#include "tpk_display.h"
+#include "tpk_profiler.h"
+#include "tpk_sdlog.h"
+
+static const char TAG[] = "jediknight";
+
+#define GAME_STACK (256 * 1024)  // in PSRAM
+
+static TaskHandle_t game_task_handle;
+static jkp_fatal_fn show_error;
+
+static void __attribute__((noreturn)) quit_to_launcher(const char* error) {
+    static atomic_flag quitting = ATOMIC_FLAG_INIT;
+    if (atomic_flag_test_and_set(&quitting)) {
+        for (;;) vTaskDelay(portMAX_DELAY);
+    }
+    tpk_crashlog_pause(true);
+    ESP_LOGI(TAG, "Quitting to the launcher");
+#ifndef JKP_RELEASE
+    tpk_profiler_stop(JKP_GAME_DIR "/jediknight-profile.bin");
+#endif
+    tpk_display_present_wait_ms(500);
+    tpk_sdlog_flush();
+    if (error != NULL && show_error != NULL) show_error(error);  // waits for a key
+    tpk_sdlog_stop();
+    bsp_device_restart_to_launcher();
+    for (;;) vTaskDelay(portMAX_DELAY);
+}
+
+void __wrap_exit(int status) {
+    ESP_LOGI(TAG, "exit(%d)", status);
+    quit_to_launcher(NULL);
+}
+
+int64_t jkp_clock_us(void) { return esp_timer_get_time(); }
+
+void jkp_log(const char* fmt, ...) {
+    char    line[400];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(line, sizeof(line), fmt, args);
+    va_end(args);
+    ESP_LOGI(TAG, "%s", line);
+}
+
+static bool unattended;
+
+void jkp_fatal(const char* why) {
+    ESP_LOGE(TAG, "FATAL %s", why);
+    quit_to_launcher(unattended ? NULL : why);
+}
+
+void* jkp_fast_alloc(size_t size, const char* what) {
+    void* p = heap_caps_aligned_calloc(128, 1, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (p == NULL) p = heap_caps_aligned_calloc(128, 1, size, MALLOC_CAP_SPIRAM);
+    ESP_LOGI(TAG, "%s: %u bytes in %s; internal %u free, largest %u", what, (unsigned)size,
+             esp_ptr_internal(p) ? "internal RAM" : "PSRAM", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+    return p;
+}
+
+// --- The panel ---
+
+#define MAX_WIDTH  400
+#define MAX_HEIGHT 240
+
+static uint16_t*          pictures[3];
+static unsigned           next_picture;
+static DRAM_ATTR uint16_t lut[256];
+static int                shown_width, shown_height;
+
+static void IRAM_ATTR __attribute__((noinline)) convert(uint16_t* restrict dst, const uint8_t* restrict src, uint32_t n) {
+    const uint32_t* s = (const uint32_t*)src;
+    uint32_t*       d = (uint32_t*)dst;
+    for (uint32_t i = 0; i < n / 4; i++) {
+        const uint32_t p = s[i];
+        d[2 * i]         = lut[p & 0xff] | ((uint32_t)lut[(p >> 8) & 0xff] << 16);
+        d[2 * i + 1]     = lut[(p >> 16) & 0xff] | ((uint32_t)lut[p >> 24] << 16);
+    }
+}
+
+void jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
+    tpk_crashlog_progress();
+    if (width > MAX_WIDTH || height > MAX_HEIGHT || (width & 3)) return;
+    if (width != shown_width || height != shown_height) {
+        tpk_display_present_wait_ms(500);
+        tpk_display_set_pixel_aspect(height == 200 ? 1.2f : 1.0f);
+        tpk_display_set_picture_size(width, height);
+        shown_width  = width;
+        shown_height = height;
+    }
+    for (int i = 0; i < 256; i++, rgb += 3) lut[i] = ((rgb[0] & 0xf8) << 8) | ((rgb[1] & 0xfc) << 3) | (rgb[2] >> 3);
+    for (;;) {
+        for (int i = 0; i < 3; i++) {
+            uint16_t* p = pictures[(next_picture + i) % 3];
+            if (!tpk_display_picture_busy(p)) {
+                next_picture = (next_picture + i + 1) % 3;
+                convert(p, pixels, width * height);
+                tpk_display_present_async(p);
+                return;
+            }
+        }
+        vTaskDelay(1);
+    }
+}
+
+void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
+    char path[128];
+    snprintf(path, sizeof(path), JKP_GAME_DIR "/%s.ppm", name);
+    FILE* f = fopen(path, "wb");
+    if (f == NULL) return;
+    fprintf(f, "P6\n%d %d\n255\n", width, height);
+    static uint8_t row[MAX_WIDTH * 3];
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) memcpy(row + 3 * x, rgb + 3 * pixels[y * width + x], 3);
+        fwrite(row, 3, width, f);
+    }
+    fclose(f);
+}
+
+// --- Tasks ---
+
+static char* read_script(void) {
+    FILE* f = fopen(JKP_GAME_DIR "/autorun.txt", "rb");
+    if (f == NULL) return NULL;
+    char*  text = calloc(1, 16384);
+    size_t n    = fread(text, 1, 16383, f);
+    fclose(f);
+    // Renamed, so that the next start is a normal one.
+    remove(JKP_GAME_DIR "/autorun-done.txt");
+    rename(JKP_GAME_DIR "/autorun.txt", JKP_GAME_DIR "/autorun-done.txt");
+    ESP_LOGI(TAG, "Running autorun.txt, %u bytes", (unsigned)n);
+    unattended = true;
+    return text;
+}
+
+static void game_task(void* arg) {
+    jkp_config_t config = {.folder = JKP_GAME_DIR, .episode = "JK1", .level = "01narshadda.jkl",
+                           .width = 320, .height = 200, .step_ms = 0};
+    config.script = read_script();
+    jkp_engine_run(&config);
+    ESP_LOGI(TAG, "The game ended");
+    quit_to_launcher(NULL);
+}
+
+static void alloc_failed(size_t size, uint32_t caps, const char* function) {
+    static int lines;
+    if (++lines <= 20) {
+        ESP_LOGW(TAG, "Allocation of %u bytes (caps 0x%x) failed in %s; internal %u free, PSRAM %u free", (unsigned)size,
+                 (unsigned)caps, function ? function : "?", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    }
+}
+
+#ifndef JKP_RELEASE
+static void heartbeat_task(void* arg) {
+    uint32_t last_shown = 0;
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(4000));
+        tpk_display_stats_t display;
+        tpk_display_get_stats(&display);
+        ESP_LOGI(TAG, "alive: %.1f shown/s; memory: internal %u free (least %u), PSRAM %u free, game stack %u left",
+                 (float)(display.presented - last_shown) / 4.0f, (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
+                 (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)uxTaskGetStackHighWaterMark(game_task_handle));
+        last_shown = display.presented;
+        tpk_sdlog_sync();
+    }
+}
+#endif
+
+static void keys_task(void* arg) {
+    QueueHandle_t     queue = NULL;
+    bsp_input_event_t event;
+    if (bsp_input_get_queue(&queue) == ESP_OK) {
+        while (xQueueReceive(queue, &event, portMAX_DELAY) == pdTRUE) {
+            if (event.type == INPUT_EVENT_TYPE_ACTION && event.args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON &&
+                event.args_action.state) {
+                quit_to_launcher(NULL);
+            }
+        }
+    }
+    vTaskDelete(NULL);
+}
+
+void jkp_tanmatsu_start(jkp_fatal_fn fatal) {
+    show_error = fatal;
+    heap_caps_register_failed_alloc_callback(alloc_failed);
+    for (int i = 0; i < 3; i++) {
+        pictures[i] = tpk_display_alloc_buffer(MAX_WIDTH, MAX_HEIGHT);
+        if (pictures[i] == NULL) quit_to_launcher("Not enough memory for the display.");
+    }
+    tpk_display_init(320, 240);
+    xTaskCreatePinnedToCore(keys_task, "jkp-keys", 8192, NULL, 7, NULL, 1);
+    if (xTaskCreatePinnedToCoreWithCaps(game_task, "jkp-game", GAME_STACK, NULL, 5, &game_task_handle, 0,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
+        quit_to_launcher("Not enough memory to start the game.");
+    }
+#ifndef JKP_RELEASE
+    xTaskCreatePinnedToCore(heartbeat_task, "jkp-heartbeat", 6144, NULL, 2, NULL, 1);
+    tpk_profiler_start(game_task_handle, 0);
+#endif
+    tpk_crashlog_watch();
+}

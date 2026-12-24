@@ -108,7 +108,7 @@ PATCHES = {
          "    // ambiguous: invalidate the seek-skip cache so the next read re-seeks.\n"
          "    pGob->pCurHandle = 0;\n    return result;\n}\n\nvoid stdGob_FileClose",
          "    result->bUsed = 1;\n    result->parent = pGob;\n    result->entry = entry;\n    result->offset = 0;\n"
-         "    pGob->pCurHandle = 0;\n"
+         "    pGob->pCurHandle = 0;\n    jkp_opened(stdGob_fpath);\n"
          "    if (entry->fileSize > 0 && entry->fileSize <= JKP_WHOLE_FILE_MAX)\n    {\n"
          "        void* pWhole = malloc(entry->fileSize);\n"
          "        if (pWhole)\n        {\n"
