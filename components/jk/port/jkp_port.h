@@ -106,10 +106,32 @@ void jkp_last_player(uint16_t* name, int size);
 void jkp_player_chosen(const uint16_t* name);
 void jkp_default_save(uint16_t* name, int size, int saves);
 bool jkp_screens_command(const char* command, const char* arg); // a test script's line
-bool jkp_missing_data(const char* folder, bool mots, char* text, size_t size); // true: text says which files are not there
 // jkp_engine.c
 bool jkp_next_turn(void);                    // ends a turn of the test script and starts the next; false: the script quits
 void jkp_leave(void) __attribute__((noreturn)); // out of the engine from inside a menu: jkp_engine_run returns
+
+// --- Which game (jkp_choice.c), before the engine starts ---
+enum { JKP_GAME_JK, JKP_GAME_MOTS };
+enum { JKP_DATA_NONE, JKP_DATA_PART, JKP_DATA_WHOLE };
+enum { JKP_FILE_THERE, JKP_FILE_MISSING, JKP_FILE_CUT };
+enum { JKP_DATA_FILES = 3 };
+typedef struct {
+    uint8_t state;                 // JKP_DATA_
+    uint8_t file[JKP_DATA_FILES];  // the archives: JKP_FILE_
+    bool    films, music;          // the game can do without
+} jkp_data_t;
+const char* jkp_game_folder(int game); // on the card: jediknight
+const char* jkp_game_name(int game);
+void jkp_data_look_in(const char* folder, int game, jkp_data_t* data);
+int  jkp_data_look(const char* card, jkp_data_t data[2]); // how many games are whole
+void jkp_data_text(const jkp_data_t data[2], char* out, size_t size); // what the games need and what is there
+int  jkp_script_game(const char* script);  // its line "set game mots"; -1: it has none
+int  jkp_choose(const char* card, const jkp_data_t data[2]); // the screen; -1: back to the launcher
+// The machine: a 16-bit picture (RGB565). jkp_show_picture comes back when the picture may be changed.
+uint16_t* jkp_picture_new(int width, int height);
+void      jkp_picture_free(uint16_t* picture);
+void      jkp_show_picture(const uint16_t* picture, int width, int height);
+extern const uint8_t jkp_arrow[17][12]; // the mouse pointer (jkp_screens.c): 1 is the edge, 2 the inside
 
 // --- Input (jkp_input.c, jkp_binds.c, jkp_script.c; the badge: jkp_keys.c, jkp_usb.c) ---
 // WHEEL: notches in y, up is positive. The badge sends no CHAR: jkp_input.c makes the characters from the keys.

@@ -41,3 +41,16 @@ target_include_directories(test_parse PRIVATE ${JK}/port)
 target_compile_definitions(test_parse PRIVATE JKP_CHECK_PARSE)
 target_compile_options(test_parse PRIVATE -m32 -msse2 -mfpmath=sse -O2)
 target_link_options(test_parse PRIVATE -m32)
+
+# The badge's text screen as a picture. pax is C++ in part, and not needed for the game:
+#   cmake -B build/host -DMESSAGE=ON && cmake --build build/host --target message
+option(MESSAGE "Also build the program that draws the badge's text screen" OFF)
+if(MESSAGE)
+    enable_language(CXX)
+    set(ROOT ${CMAKE_CURRENT_LIST_DIR}/../..)
+    set(PAX_STATIC ON)
+    add_subdirectory(${ROOT}/managed_components/robotman2412__pax-gfx pax EXCLUDE_FROM_ALL)
+    add_executable(message EXCLUDE_FROM_ALL message.c ${ROOT}/main/message.c)
+    target_include_directories(message PRIVATE ${ROOT}/main)
+    target_link_libraries(message PRIVATE pax_gfx)
+endif()

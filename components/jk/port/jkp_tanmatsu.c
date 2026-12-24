@@ -11,6 +11,7 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "bsp/device.h"
 #include "esp_attr.h"
@@ -34,6 +35,27 @@ static const char TAG[] = "jediknight";
 static TaskHandle_t game_task_handle;
 static jkp_fatal_fn show_error;
 
+const char* jkp_app_dir(void) {
+    static char folder[40];
+    struct stat info;
+    if (folder[0]) return folder;
+    snprintf(folder, sizeof(folder), JKP_SD_MOUNT "/%s", jkp_game_folder(JKP_GAME_MOTS));
+    const bool mots = stat(folder, &info) == 0;
+    char       jk[40];
+    snprintf(jk, sizeof(jk), JKP_SD_MOUNT "/%s", jkp_game_folder(JKP_GAME_JK));
+    if (stat(jk, &info) == 0 || !mots) {
+        memcpy(folder, jk, sizeof(folder));
+        mkdir(folder, 0777);
+    }
+    return folder;
+}
+
+const char* jkp_app_file(const char* name) {
+    static char path[128];
+    snprintf(path, sizeof(path), "%s/%s", jkp_app_dir(), name);
+    return path;
+}
+
 static void __attribute__((noreturn)) quit_to_launcher(const char* error) {
     static atomic_flag quitting = ATOMIC_FLAG_INIT;
     if (atomic_flag_test_and_set(&quitting)) {
@@ -44,7 +66,7 @@ static void __attribute__((noreturn)) quit_to_launcher(const char* error) {
     jkp_files_close();
     jkp_audio_stop();
 #ifndef JKP_RELEASE
-    tpk_profiler_stop(JKP_GAME_DIR "/jediknight-profile.bin");
+    tpk_profiler_stop(jkp_app_file("jediknight-profile.bin"));
 #endif
     tpk_display_present_wait_ms(500);
     // The message and the launcher read the badge's keys themselves.
@@ -189,6 +211,19 @@ void jkp_show_menu(const uint8_t* pixels, int height, const uint8_t* rgb) {
     tpk_display_present_async(pictures[0]);
 }
 
+// The choice of the game, before the first picture of a game.
+uint16_t* jkp_picture_new(int width, int height) { return tpk_display_alloc_buffer(width, height); }
+void      jkp_picture_free(uint16_t* picture) {
+    tpk_display_present_wait_ms(500);
+    heap_caps_free(picture);
+}
+void jkp_show_picture(const uint16_t* picture, int width, int height) {
+    tpk_crashlog_progress();
+    tpk_display_present_wait_ms(500);
+    tpk_display_present_async_sized(picture, width, height, 0);
+    tpk_display_present_wait_ms(500);
+}
+
 void jkp_rest(int ms) {
     tpk_crashlog_progress(); // a menu that waits does not hang
     vTaskDelay(pdMS_TO_TICKS(ms) + 1);
@@ -196,7 +231,7 @@ void jkp_rest(int ms) {
 
 void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
     char path[128];
-    snprintf(path, sizeof(path), JKP_GAME_DIR "/%s.ppm", name);
+    snprintf(path, sizeof(path), "%s/%s.ppm", jkp_app_dir(), name);
     FILE* f = fopen(path, "wb");
     if (f == NULL) return;
     fprintf(f, "P6\n%d %d\n255\n", width, height);
@@ -213,26 +248,49 @@ void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, co
 
 // --- Tasks ---
 
+static jkp_data_t games[2];
+
 static char* read_script(void) {
-    FILE* f = fopen(JKP_GAME_DIR "/autorun.txt", "rb");
+    FILE* f = fopen(jkp_app_file("autorun.txt"), "rb");
     if (f == NULL) return NULL;
     char*  text = calloc(1, 16384);
     size_t n    = fread(text, 1, 16383, f);
     fclose(f);
     // Renamed, so that the next start is a normal one.
-    remove(JKP_GAME_DIR "/autorun-done.txt");
-    rename(JKP_GAME_DIR "/autorun.txt", JKP_GAME_DIR "/autorun-done.txt");
+    char done[128];
+    snprintf(done, sizeof(done), "%s", jkp_app_file("autorun-done.txt"));
+    remove(done);
+    rename(jkp_app_file("autorun.txt"), done);
     ESP_LOGI(TAG, "Running autorun.txt, %u bytes", (unsigned)n);
     unattended = true;
     return text;
 }
 
+// The game of a test script's "set game", the only one there is, or the player's choice.
+static int choose_game(const char* script) {
+    int game = script ? jkp_script_game(script) : -1;
+    if (game >= 0 && games[game].state != JKP_DATA_WHOLE) jkp_fatal("The files of the script's game are not on the SD card.");
+    if (game >= 0) return game;
+    if (script) return games[JKP_GAME_JK].state == JKP_DATA_WHOLE ? JKP_GAME_JK : JKP_GAME_MOTS;
+    if (games[JKP_GAME_MOTS].state == JKP_DATA_NONE) return JKP_GAME_JK;
+    if (games[JKP_GAME_JK].state == JKP_DATA_NONE) return JKP_GAME_MOTS;
+    return jkp_choose(JKP_SD_MOUNT, games);
+}
+
 static void game_task(void* arg) {
-    jkp_config_t config = {.folder = JKP_GAME_DIR, .episode = "JK1", .level = NULL,
-                           .width = 320, .height = 200, .step_ms = 0};
+    jkp_config_t config = {.width = 320, .height = 200, .step_ms = 0};
     config.script = read_script();
+    const int game = choose_game(config.script);
+    if (game < 0) quit_to_launcher(NULL);
+    static char folder[40];
+    snprintf(folder, sizeof(folder), JKP_SD_MOUNT "/%s", jkp_game_folder(game));
+    ESP_LOGI(TAG, "The game is in %s", folder);
+    config.folder  = folder;
+    config.mots    = game == JKP_GAME_MOTS;
+    config.episode = config.mots ? "JKM" : "JK1";
     if (config.script) config.players = "player-test";
-    if (config.script) config.level = "01narshadda.jkl"; // or its own "set level"; without a script: the menus
+    // Or its own "set level"; without a script: the menus.
+    if (config.script) config.level = config.mots ? "s1l1_rebelbase.jkl" : "01narshadda.jkl";
     jkp_engine_run(&config);
     ESP_LOGI(TAG, "The game ended");
     quit_to_launcher(NULL);
@@ -264,8 +322,9 @@ static void heartbeat_task(void* arg) {
 }
 #endif
 
-void jkp_tanmatsu_start(jkp_fatal_fn fatal) {
+void jkp_tanmatsu_start(jkp_fatal_fn fatal, const jkp_data_t data[2]) {
     show_error = fatal;
+    memcpy(games, data, sizeof(games));
     heap_caps_register_failed_alloc_callback(alloc_failed);
     pictures[0] = tpk_display_alloc_buffer(JKP_MENU_WIDTH, JKP_MENU_HEIGHT);
     if (pictures[0] == NULL) quit_to_launcher("Not enough memory for the display.");

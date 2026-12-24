@@ -4,6 +4,7 @@ idf_component_register(
 	SRCS
 		"main.c"
 		"entry.c"
+		"message.c"
 	PRIV_REQUIRES
 		esp_app_format
 		fatfs
