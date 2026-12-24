@@ -45,8 +45,8 @@ int jkp_seen_left_out;
 
 static room_t* s_rooms;
 static int     s_size, s_walks;
-static int     s_way[DEEP];  // the walk at each place of the way
-static int     s_stop[DEEP]; // the deepest that stopped it so far
+static int*    s_way;  // the walk at each place of the way
+static int*    s_stop; // the deepest that stopped it so far
 static int     s_tick;
 static bool    s_too_deep;
 static SithSector* s_first;
@@ -83,9 +83,10 @@ bool jkp_seen_known(SithSector* sector, const rdClipFrustum* frame, int depth) {
         s_tick = sithRender_lastRenderTick;
         if (world->numSectors > s_size) {
             jkp_big_free(s_rooms);
-            s_rooms = jkp_big_alloc(world->numSectors * sizeof(room_t));
+            s_rooms = jkp_big_alloc(world->numSectors * sizeof(room_t) + 2 * DEEP * sizeof(int));
             s_size  = s_rooms ? world->numSectors : 0;
-            if (s_rooms) memset(s_rooms, 0, s_size * sizeof(room_t));
+            s_way   = (int*)(s_rooms + s_size);
+            s_stop  = s_way + DEEP;
         }
         s_first = world->aSectors;
         s_walks = 0;

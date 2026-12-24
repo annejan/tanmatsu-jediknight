@@ -1,5 +1,5 @@
 # The rooms in view are the same, in the same order, without (.0) and with (.1) the port's short way (port/jkp_seen.c).
-# The worst places of the slowest levels; tried once with 14,900 places of 26 levels of both games.
+# The worst places of the slowest levels; tried once with 14,519 views of 26 levels of both games.
 level s1l4_astdestruct.jkl
 at 40 still 1
 each R: 4, 10, 14, 29, 33, 43, 45, 53, 60, 88
