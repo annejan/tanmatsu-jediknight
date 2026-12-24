@@ -5,6 +5,8 @@
 // how far the mouse moved and where the sticks are. What changed since the
 // last look becomes events. USB keyboards go into the BSP's input queue
 // (jkp_keys.c). From tanmatsu-darkforces (df_usb.c).
+#include <string.h>
+
 #include "badge_hid_host.h"
 #include "bsp/input.h"
 #include "bsp/power.h"
@@ -46,13 +48,13 @@ void jkp_usb_stop(void) {
     if (badge_hid_deinit() == ESP_OK) bsp_power_set_usb_host_boost_enabled(false);
 }
 
-// One look at the devices makes 6 + 2 of the mouse and 17 + 4 of the
+// One look at the devices makes 6 + 2 of the mouse and 3 x 17 + 4 of the
 // controller at most; the next look is when all of them are taken.
-static jkp_event_t events[32];
+static jkp_event_t events[64];
 static int         count, taken;
 
 static void put(jkp_event_t event) {
-    if (count < 32) events[count++] = event;
+    if (count < 64) events[count++] = event;
 }
 
 static int16_t limit(int v) { return v > 32767 ? 32767 : v < -32767 ? -32767 : v; }
@@ -88,6 +90,27 @@ static void look_at_mouse(const badge_hid_state_t* state) {
     scroll = state->mouse_scroll;
 }
 
+// Down and up again since the last look: the state has those only by the
+// controller's own numbers. The name of a number is known after the first
+// time that it was seen down alone.
+static void missed_taps(const badge_hid_state_t* state, uint32_t before, uint32_t now) {
+    static uint32_t name_of[32], own_before;
+    const uint32_t  own = state->gamepad.usage_buttons, fresh = own & ~own_before, named = now & ~before;
+    const uint32_t  missed = state->gamepad_pressed & ~own & ~own_before;
+    own_before = own;
+    if (!state->gamepad_seen) memset(name_of, 0, sizeof(name_of)); // the next one can have other numbers
+    if (__builtin_popcount(fresh) == 1 && __builtin_popcount(named) == 1) name_of[__builtin_ctz(fresh)] = named;
+    uint32_t taps = 0;
+    for (int i = 0; i < 32; i++)
+        if (missed >> i & 1) taps |= name_of[i];
+    taps &= ~(now | before);
+    for (int i = 0; i < JKP_PAD_BUTTONS; i++) {
+        if (!(taps >> i & 1)) continue;
+        put((jkp_event_t){.kind = JKP_EV_PAD_BUTTON, .code = i, .down = true});
+        put((jkp_event_t){.kind = JKP_EV_PAD_BUTTON, .code = i, .down = false});
+    }
+}
+
 static void look_at_pad(const badge_hid_state_t* state) {
     static uint32_t buttons;
     static int16_t  axes[JKP_PAD_AXES];
@@ -112,6 +135,7 @@ static void look_at_pad(const badge_hid_state_t* state) {
               (uint32_t)g->dpad_down << JKP_PAD_DOWN | (uint32_t)g->dpad_left << JKP_PAD_LEFT |
               (uint32_t)g->dpad_right << JKP_PAD_RIGHT | (uint32_t)lt << JKP_PAD_LT | (uint32_t)rt << JKP_PAD_RT;
     }
+    missed_taps(state, buttons, now);
     for (int i = 0; i < JKP_PAD_AXES; i++) {
         if (at[i] != axes[i]) put((jkp_event_t){.kind = JKP_EV_PAD_AXIS, .code = i, .x = at[i]});
         axes[i] = at[i];
