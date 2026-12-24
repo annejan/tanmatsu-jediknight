@@ -3,8 +3,7 @@
 //
 // The machine side of the port on the badge: the game's task, the panel,
 // the way out, the log. From tanmatsu-darkforces (df_tanmatsu.c, df_video.c,
-// 974522a), cut to what the speed test needs: no sound, no USB, no keys but
-// the power button.
+// 974522a). Keys are in jkp_keys.c, mouse and controller in jkp_usb.c.
 #include "jkp_tanmatsu.h"
 
 #include <errno.h>
@@ -14,7 +13,6 @@
 #include <string.h>
 
 #include "bsp/device.h"
-#include "bsp/input.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -47,6 +45,9 @@ static void __attribute__((noreturn)) quit_to_launcher(const char* error) {
     tpk_profiler_stop(JKP_GAME_DIR "/jediknight-profile.bin");
 #endif
     tpk_display_present_wait_ms(500);
+    // The message and the launcher read the badge's keys themselves.
+    jkp_keys_stop();
+    jkp_usb_stop();
     tpk_sdlog_flush();
     if (error != NULL && show_error != NULL) show_error(error);  // waits for a key
     tpk_sdlog_stop();
@@ -58,6 +59,29 @@ void __wrap_exit(int status) {
     ESP_LOGI(TAG, "exit(%d)", status);
     quit_to_launcher(NULL);
 }
+
+#define LEAVE_TIMEOUT_MS 4000
+
+static void leave_task(void* arg) {
+    // A second press wakes this task early.
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(LEAVE_TIMEOUT_MS));
+    ESP_LOGW(TAG, "Leaving without waiting for the game");
+    quit_to_launcher(NULL);
+}
+
+void jkp_tanmatsu_leave(void) {
+    static TaskHandle_t leaving;
+    if (leaving != NULL) {
+        xTaskNotifyGive(leaving);
+        return;
+    }
+    ESP_LOGI(TAG, "Power button: the game stops");
+    jkp_input_quit();
+    // 8 KB: the quit flushes files and stops USB on this stack.
+    xTaskCreatePinnedToCore(leave_task, "jkp-leave", 8192, NULL, 7, &leaving, 1);
+}
+
+bool jkp_event_next(jkp_event_t* out) { return jkp_keys_next(out) || jkp_usb_next(out) || jkp_script_event(out); }
 
 int64_t jkp_clock_us(void) { return esp_timer_get_time(); }
 
@@ -226,20 +250,6 @@ static void heartbeat_task(void* arg) {
 }
 #endif
 
-static void keys_task(void* arg) {
-    QueueHandle_t     queue = NULL;
-    bsp_input_event_t event;
-    if (bsp_input_get_queue(&queue) == ESP_OK) {
-        while (xQueueReceive(queue, &event, portMAX_DELAY) == pdTRUE) {
-            if (event.type == INPUT_EVENT_TYPE_ACTION && event.args_action.type == BSP_INPUT_ACTION_TYPE_POWER_BUTTON &&
-                event.args_action.state) {
-                quit_to_launcher(NULL);
-            }
-        }
-    }
-    vTaskDelete(NULL);
-}
-
 void jkp_tanmatsu_start(jkp_fatal_fn fatal) {
     show_error = fatal;
     heap_caps_register_failed_alloc_callback(alloc_failed);
@@ -249,7 +259,8 @@ void jkp_tanmatsu_start(jkp_fatal_fn fatal) {
                    "three aligned pictures in one of a menu");
     for (int i = 1; i < 3; i++) pictures[i] = pictures[0] + i * MAX_WIDTH * MAX_HEIGHT;
     tpk_display_init(320, 240);
-    xTaskCreatePinnedToCore(keys_task, "jkp-keys", 8192, NULL, 7, NULL, 1);
+    jkp_keys_start();
+    jkp_usb_start();
     if (xTaskCreatePinnedToCoreWithCaps(game_task, "jkp-game", GAME_STACK, NULL, 5, &game_task_handle, 0,
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         quit_to_launcher("Not enough memory to start the game.");

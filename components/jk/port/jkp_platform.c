@@ -6,6 +6,8 @@
 // with its own software renderer. After src/Platform/Dreamcast.
 #include "jkp_port.h"
 
+#include <math.h>
+
 #include "Engine/rdroid.h"
 #include "Main/jkGame.h"
 #include "Platform/std3D.h"
@@ -108,6 +110,20 @@ void stdDisplay_VBufferFree(tVBuffer* buffer) {
     STD_FREE(buffer);
 }
 
+// The brightness that F11 steps through, 0 to 9: 0 is the game's own palette.
+static const uint8_t* brighter(const uint8_t* rgb) {
+    static uint8_t table[256], out[768];
+    static int     made_for;
+    const int      level = Video_modeStruct.Video_8606A4;
+    if (level <= 0 || level > 9 || !stdDisplay_paGammaTable) return rgb;
+    if (level != made_for) {
+        for (int i = 0; i < 256; i++) table[i] = (uint8_t)(powf(i / 255.0f, (float)stdDisplay_paGammaTable[level]) * 255.0f + 0.5f);
+        made_for = level;
+    }
+    for (int i = 0; i < 768; i++) out[i] = table[rgb[i]];
+    return out;
+}
+
 static void show(const char* shot) {
     if (!jkGame_isDDraw) { // a menu
         if (shot) jkp_menu_shot(shot);
@@ -116,6 +132,7 @@ static void show(const char* shot) {
     if (!Video_menuBuffer.surface_lock_alloc) return;
     const uint8_t* rgb = (const uint8_t*)stdDisplay_masterPalette;
     int            w = Video_menuBuffer.format.width, h = Video_menuBuffer.format.height;
+    if (jkGame_isDDraw) rgb = brighter(rgb);
     if (shot) jkp_shot(shot, (const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
     else jkp_show((const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
 }
@@ -201,46 +218,7 @@ int  Window_MessageLoop() { return jkp_menu_turn(); }
 void Window_SdlUpdate() {}
 void Window_SdlVblank() {}
 
-// --- Input: from the test script, or the badge's keyboard ---
-
-uint8_t jkp_keys[256];
-
-int  stdControl_Startup() {
-    memset(stdControl_aKeyInfo, 0, sizeof(stdControl_aKeyInfo));
-    stdControl_bStartup = 1;
-    return 1;
-}
-void stdControl_Shutdown() { stdControl_bStartup = 0; }
-int  stdControl_Open() {
-    stdControl_bOpen = 1;
-    return 1;
-}
-int  stdControl_Close() {
-    stdControl_bOpen = 0;
-    return 1;
-}
-void stdControl_Flush() {}
-void stdControl_SetActivation(int active) { stdControl_bControlsActive = active; }
-int stdControl_ShowMouseCursor(int show_it) {
-    static int state;
-    return state += show_it ? 1 : -1;
-}
-void stdControl_ToggleMouse() {}
-void stdControl_ShowSystemKeyboard() {}
-void stdControl_HideSystemKeyboard() {}
-BOOL stdControl_IsSystemKeyboardShowing() { return 0; }
-void stdControl_ReadMouse() {}
-
-void stdControl_ReadControls() {
-    if (!stdControl_bControlsActive) return;
-    stdControl_bControlsIdle = 1;
-    stdControl_curReadTime   = stdPlatform_GetTimeMsec();
-    stdControl_readDeltaTime = stdControl_curReadTime - stdControl_lastReadTime;
-    stdControl_updateKHz     = stdControl_readDeltaTime ? 1.0f / (float)stdControl_readDeltaTime : 1.0f;
-    stdControl_updateHz      = stdControl_updateKHz * 1000.0f;
-    for (int i = 0; i < 256; i++) stdControl_UpdateKeyState(i, jkp_keys[i], stdControl_curReadTime);
-    stdControl_lastReadTime = stdControl_curReadTime;
-}
+// Input is in jkp_input.c.
 
 // --- The rest ---
 

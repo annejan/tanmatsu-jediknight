@@ -295,6 +295,14 @@ HEADER_AFTER = {
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }
 
+# Each part of the port has its own changes in a file beside this one.
+sys.dont_write_bytecode = True
+for part in ("patch_input",):
+    part = __import__(part)
+    HEADER_AFTER |= part.HEADER_AFTER
+    for rel, patches in part.PATCHES.items():
+        PATCHES.setdefault(rel, []).extend(patches)
+
 
 def patched(rel, text):
     for patch in PATCHES.get(rel, []):

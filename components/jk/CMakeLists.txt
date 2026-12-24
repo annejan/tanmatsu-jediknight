@@ -28,16 +28,17 @@ set(port_srcs ${JK_PORT_SOURCES})
 list(TRANSFORM port_srcs PREPEND port/)
 
 idf_component_register(
-    SRCS ${engine_srcs} ${port_srcs} port/jkp_tanmatsu.c
+    SRCS ${engine_srcs} ${port_srcs} port/jkp_tanmatsu.c port/jkp_keys.c port/jkp_usb.c
     INCLUDE_DIRS port
     PRIV_INCLUDE_DIRS ${GEN} ${GEN}/external/libsmacker ${GEN}/external/libsmusher/src ${GEN}/external/fcaseopen
-    PRIV_REQUIRES esp_timer badge-bsp tpk_display tpk_sdlog tpk_crashlog tpk_profiler
+    PRIV_REQUIRES esp_timer badge-bsp tpk_display tpk_sdlog tpk_crashlog tpk_profiler tpk_badge_hid
     LDFRAGMENTS linker.lf
 )
 if(CMAKE_BUILD_EARLY_EXPANSION)
     return()
 endif()
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/patch_jk.py)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/patch_jk.py
+    ${CMAKE_CURRENT_LIST_DIR}/patch_input.py)
 
 set_property(SOURCE ${engine_srcs} ${port_srcs} APPEND PROPERTY COMPILE_OPTIONS
     -include ${CMAKE_CURRENT_LIST_DIR}/shim/jkp_prefix.h ${JK_FLAGS} -O2)

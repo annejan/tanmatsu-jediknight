@@ -71,8 +71,8 @@ MENU Set keyboard controls: Keyboard
 MENU Lists each action in the game, and what control activates it:  (field)
 STATE mouse: gui 3 depth 1 focus 11 '' value 0 level -
 MENU Set mouse controls: Mouse
-MENU Setup: Cancel
-STATE joystick: gui 3 depth 1 focus 24 'Cancel' value 3 level -
+MENU Lists each action in the game, and what control activates it:  (field)
+STATE joystick: gui 3 depth 1 focus 11 '' value 0 level -
 MENU Set joystick controls: Joystick
 MENU Allow dynamic control of your view with the look controls: Enable Free look
 STATE options: gui 3 depth 1 focus 11 'Enable Free look' value 4 level -

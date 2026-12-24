@@ -1,0 +1,73 @@
+# What is held while play stops does nothing until it was let go.
+at 1 look 0
+at 5 tap esc
+at 9 player menu
+expect menu.where == "menu" and menu.gui == 6
+at 10 tap esc
+at 14 player escaped
+expect escaped.where == "play" and escaped.gui == 5
+# By the arrows and Enter: to the button above "Return to Game" and back.
+at 15 tap esc
+at 18 tap up
+at 20 tap down
+at 21 tap enter
+at 26 player returned
+expect returned.where == "play"
+# Walks into the menu, and out of it with the key still down.
+at 30 down up
+at 34 player walking
+at 35 tap esc
+at 40 player inmenu
+at 45 tap esc
+at 60 player out
+at 80 player still
+expect inmenu.where == "menu" and out.where == "play" and still.y == out.y
+at 81 up up
+at 82 down up
+at 92 player again
+expect again.y > still.y + 0.1
+at 93 up up
+# Let go in the menu.
+at 120 down left
+at 122 tap esc
+at 126 up left
+at 130 tap esc
+at 135 player calm
+at 145 player calmer
+expect calm.yaw == calmer.yaw
+# The key that leaves the menu does not act in the game: a space bar would fire.
+at 150 tap esc
+at 153 tap up
+at 155 tap down
+at 157 down spacel
+at 165 player fired
+at 166 up spacel
+at 167 player nofire
+expect nofire.energy == calmer.energy and nofire.where == "play"
+# Dead: the arrow that is held does not move the one from the saved game.
+at 170 tap f9
+at 175 player saved
+expect log("Game quicksaved.")
+at 176 hurt 300
+at 180 player dead
+expect dead.dead == 1
+at 200 down up
+at 280 tap fire
+at 285 player alive
+at 310 player there
+expect alive.dead == 0 and alive.health == saved.health and abs(there.y - alive.y) < 0.02
+at 311 up up
+at 312 down up
+at 325 player goes
+expect goes.y > there.y + 0.1
+at 326 up up
+at 340 tap f10
+at 345 player loaded
+expect abs(loaded.y - saved.y) < 0.02
+# Enter is "activate": it also brings the player back.
+at 346 hurt 300
+at 350 player deadagain
+at 460 tap use
+at 465 player activated
+expect deadagain.dead == 1 and activated.dead == 0
+at 466 quit

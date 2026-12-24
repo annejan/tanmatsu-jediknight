@@ -40,7 +40,7 @@ at +3 state keyboard
 at +0 shot keyboard
 at +2 tap enter
 at +2 state wait
-at +2 tap u
+at +2 tap b
 at +3 state wait
 at +3 state bound
 at +0 shot bound

@@ -1,0 +1,70 @@
+# All weapons, Force powers, items, the map and the camera. The cheats are typed.
+at 5 tap t
+at +5 text red5
+at +2 tap enter
+at +2 tap t
+at +5 down w
+at +10 up w
+at +1 text
+at +1 tap back
+at +1 text wamprat
+at +2 tap enter
+at +2 tap t
+at +5 text raccoonking
+at +2 tap enter
+at +40 player ready
+expect log("All Items") and log("Uber Jedi") and ready.energy > 50
+# "w" was a letter there, not a step.
+expect abs(ready.x + 10.443) < 0.01
+at +1 tap 3
+at +40 player w3
+at +1 tap 4
+at +60 player w4
+at +1 tap 9
+at +60 player w9
+at +1 tap 0
+at +60 player w0
+expect (w3.weapon, w4.weapon, w9.weapon, w0.weapon) == (3, 4, 9, 10)
+at +1 wheel 1
+at +60 player w8
+expect w8.weapon == 9
+at +1 tap g
+at +4 player power1
+at +1 tap g
+at +4 player power2
+at +1 tap v
+at +4 player power3
+expect power1.power != 0 and power2.power != power1.power and power3.power == power1.power
+at +1 tap f
+at +6 player forced
+expect forced.mana < power3.mana - 10
+at +1 tap i
+at +4 player item1
+at +1 tap i
+at +4 player item2
+at +1 tap y
+at +4 player item3
+expect item1.item != 0 and item2.item != item1.item and item3.item == item1.item
+at +1 hurt 60
+at +4 player hurt
+at +1 tap u
+at +10 player healed
+expect healed.health > hurt.health + 10
+at +1 tap f2
+at +8 shot input-light
+expect log("Field Light ON")
+at +1 tap tab
+at +4 player map
+at +1 tap tab
+at +4 player nomap
+expect map.map == 1 and nomap.map == 0
+at +1 tap f1
+at +4 player outside
+at +1 tap f1
+at +4 player inside
+expect outside.camera != inside.camera and inside.camera == ready.camera
+at +1 tap f11
+at +4 tap f11
+at +4 player bright
+expect log("Brightness level 1") and log("Brightness level 2")
+at +2 quit

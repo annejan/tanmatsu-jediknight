@@ -157,6 +157,7 @@ void app_main(void) {
 #ifdef JKP_TEST
     esp_log_level_set("*", ESP_LOG_INFO);
 #endif
+    esp_log_level_set("BADGE_HID_HOST", ESP_LOG_WARN);  // a line for each report of a controller
 
     // The build stamp changes at every link: it names the build of this log.
     const esp_app_desc_t* app = esp_app_get_description();

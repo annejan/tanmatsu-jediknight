@@ -54,6 +54,7 @@ void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb) {
     snprintf(name, sizeof(name), "menu%04d", s_menu_pictures++);
     if (s_write_menus) jkp_shot(name, pixels, JKP_MENU_WIDTH, JKP_MENU_HEIGHT, rgb);
 }
+bool jkp_event_next(jkp_event_t* out) { return jkp_script_event(out); }
 
 int main(int argc, char** argv) {
     if (argc < 3) return fprintf(stderr, "jediknight <data folder> <script> [level] [WxH] [ms a picture]\n"), 2;

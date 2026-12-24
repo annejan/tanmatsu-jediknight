@@ -6,7 +6,7 @@
 //
 // A script has one command on each line. "at" is a turn's number: a picture
 // of the game, or a turn of a menu. "at +5" is 5 turns after the line before.
-//     at 30 down up       press a key (up down left right fire jump use run slideleft slideright)
+//     at 30 down up       press a key; jkp_script.c has the names, and text, mouse, controller, state
 //     at 60 up up         let it go
 //     at 60 shot start    write the picture
 //     at 90 look 45 0     turn the player's view to this yaw and pitch
@@ -130,18 +130,6 @@ static void report(int frame) {
 
 // --- Test script ---
 
-static int key_number(const char* name) {
-    static const struct {
-        const char* name;
-        uint8_t     code;
-    } keys[] = {{"up", 0xC8}, {"down", 0xD0}, {"left", 0xCB}, {"right", 0xCD}, {"fire", 0x1D}, {"jump", 0x2D},
-                {"use", 0x39}, {"run", 0x2A}, {"slideleft", 0x1E}, {"slideright", 0x20}, {"crouch", 0x2E}};
-    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
-        if (!strcmp(keys[i].name, name)) return keys[i].code;
-    jkp_log("script: no key %s", name);
-    return 0;
-}
-
 static int s_every;
 
 // "set" lines, before the engine starts.
@@ -167,6 +155,7 @@ static void script_settings(void) {
 static bool script(int frame, bool after) {
     bool go_on = true;
     int  last  = 0;
+    if (!after) jkp_script_turn();
     for (const char* p = jkp_config.script; p && *p;) {
         char        line[96];
         const char* end = strchr(p, '\n');
@@ -179,13 +168,12 @@ static bool script(int frame, bool after) {
         if (sscanf(line, "at %11s %15s %63[^\r]", number, command, arg) < 2) continue;
         last = at = number[0] == '+' ? last + atoi(number) : atoi(number);
         if (at != frame) continue;
+        if (jkp_script_command(command, arg, after)) continue;
         if (after) {
             if (!strcmp(command, "shot")) jkp_screenshot(arg);
-        } else if (!strcmp(command, "down")) jkp_keys[key_number(arg)] = 1;
-        else if (!strcmp(command, "up")) jkp_keys[key_number(arg)] = 0;
-        else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
+        } else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
         else if (!strcmp(command, "quit")) go_on = false;
-        else if (jkp_min_command(command, arg) || jkp_screens_command(command, arg)) continue;
+        else if (jkp_screens_command(command, arg)) continue;
         else if (!strcmp(command, "look")) {
             rdVector3  pyr   = {0};
             SithThing* thing = sithPlayer_g_pLocalPlayerThing;
