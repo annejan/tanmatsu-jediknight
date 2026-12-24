@@ -9,6 +9,7 @@ HEADER_AFTER = {
     "jk.c", "Win95/stdGob.c", "Main/jkRes.c", "General/stdFileUtil.c", "stdPlatform.c",
     "Dss/sithGamesave.c", "General/stdConffile.c", "General/stdHashtbl.c", "General/stdString.c", "Main/jkControl.c",
     "World/jkPlayer.c", "Gui/jkGUISaveLoad.c",
+    "Gui/jkGUITitle.c",
 }
 
 PATCHES = {
@@ -25,6 +26,10 @@ PATCHES = {
         ("        pGob->entries[v4].fileSize = diskEntry.fileSize;\n",
          "        pGob->entries[v4].fileSize = diskEntry.fileSize;\n"
          "        jkp_archive_entry(pGob->hGobFile, diskEntry.fileOffset, diskEntry.fileSize, diskEntry.fname, sizeof(diskEntry.fname));\n"),
+        ("        stdPlatform_Printf(\"OpenJKDF2: Gob failed to open `%s`.\\n\", pGob->fpath); // Added\n",
+         "        stdPlatform_Printf(\"OpenJKDF2: Gob failed to open `%s`.\\n\", pGob->fpath); // Added\n"
+         "        jkp_archive_unopened(pGob->fpath);\n"),
+        ("    if ( header.version != 20 )\n    {\n", "    if ( header.version != 20 )\n    {\n        jkp_file_damaged(pGob->fpath, \"damaged\");\n"),
         ("    if ( _memcmp((const char *)&header, \"GOB \", 4u) )\n    {\n",
          "    if ( _memcmp((const char *)&header, \"GOB \", 4u) )\n    {\n        jkp_file_damaged(pGob->fpath, \"damaged\");\n"),
         ("    pGob->entries = (stdGobEntry *)STD_ALLOC(sizeof(stdGobEntry) * pGob->numFiles);\n",
@@ -69,6 +74,8 @@ PATCHES = {
          "    snprintf(tmp, sizeof(tmp),\"%s\",dir);\n",
          "static void _mkdir(const char *dir, int perms) {\n    char tmp[256];\n    char *p = NULL;\n    size_t len;\n\n"
          "    jkp_path(tmp, sizeof(tmp), dir);\n"),
+        # "._Res2.gob" and the like, that a Mac leaves on a card.
+        ('        if (!strcmp(pEntry->d_name, ".") || !strcmp(pEntry->d_name, ".."))\n', "        if (pEntry->d_name[0] == '.')\n"),
         ("    _strncpy(tmp, lpFileName, sizeof(tmp));\n", "    len = jkp_path(tmp, sizeof(tmp), lpFileName);\n"),
         ("    stdString_SafeStrCopy(tmp, lpPathName, sizeof(tmp));\n",
          "    len = jkp_path(tmp, sizeof(tmp), lpPathName);\n    jkp_settings_forget(tmp);\n"),
@@ -85,6 +92,9 @@ PATCHES = {
         ("int _sscanf(const char * s, const char * format, ...)\n{\n    va_list aArgs;\n    va_start (aArgs, format);\n"
          "    int ret = vsscanf (s, format, aArgs);\n    va_end (aArgs);\n    return ret;\n}\n", ""),
         ("double _atof(const char* str)\n{\n    return atof(str);\n}\n\nint _atoi(const char* str)\n{\n    return atoi(str);\n}\n", ""),
+        # The engine's message boxes: it cannot go on. An assert would only say "crashed".
+        ("int jk_MessageBoxW(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType)\n{\n    assert(0);\n",
+         "int jk_MessageBoxW(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType)\n{\n    jkp_message_box((const uint16_t*)lpText);\n"),
         ("char __tolower(char a)\n{\n    return tolower(a);\n}", "char __tolower(char a)\n{\n    return a >= 'A' && a <= 'Z' ? a + 32 : a;\n}"),
         ("    for(int i = 0; str[i]; i++){\n      str[i] = tolower(str[i]);\n    }\n", "    jkp_lower(str);\n"),
     ],
@@ -126,6 +136,18 @@ PATCHES = {
          "    rdMaterial_WordSafeStrCopy(material->mat_fpath, v26, sizeof(material->mat_fpath)); // Added: word-safe\n#endif\n",
          "    v26 = stdFileFromPath(mat_fpath);\n"
          "    rdMaterial_WordSafeStrCopy(material->mat_full_fpath, v26, sizeof(material->mat_full_fpath));\n"),
+    ],
+    "Gui/jkGUI.c": [
+        # Each menu loads its picture when it opens, and all are thrown away when one closes. Loading nine of them
+        # at the start was 2.7 MB from the card for nothing.
+        ("        // Added\n        stdBitmap_EnsureData(bgBitmap);\n", ""),
+    ],
+    "Gui/jkGUITitle.c": [
+        # The bar at most ten times a second: each time is a whole picture.
+        ("    if ( jkGuiTitle_loadPercent != (__int64)percentage )\n    {\n",
+         "    static int64_t drawn_us;\n"
+         "    if ( jkGuiTitle_loadPercent != (__int64)percentage && (percentage >= 100.0 || jkp_clock_us() - drawn_us > 100000) )\n    {\n"
+         "        drawn_us = jkp_clock_us();\n"),
     ],
     # --- Players ---
     "World/jkPlayer.c": [

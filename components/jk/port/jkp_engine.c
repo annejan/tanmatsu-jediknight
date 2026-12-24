@@ -206,7 +206,7 @@ int jkp_engine_run(const jkp_config_t* config) {
     const char* missing = jkp_data_missing();
     if (missing) {
         static char text[160];
-        snprintf(text, sizeof(text), "The game file %s is missing.\n\nCopy it to the folder %s on the SD card.", missing, config->folder);
+        snprintf(text, sizeof(text), "The game file %s is missing or empty.\n\nCopy it to the SD card, as\n%s/%s", missing, config->folder, missing);
         jkp_fatal(text);
     }
     jkp_files_start();

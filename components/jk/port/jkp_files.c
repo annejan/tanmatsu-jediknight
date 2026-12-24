@@ -237,6 +237,21 @@ void jkp_archive_entry(intptr_t handle, uint32_t offset, int32_t size, char* nam
     if (size < 0 || offset > f->size || (uint32_t)size > f->size - offset) jkp_file_damaged(f->path, "cut off or damaged");
 }
 
+void jkp_message_box(const uint16_t* text) {
+    char line[256];
+    int  i = 0;
+    for (; text && text[i] && i < 255; i++) line[i] = text[i] < 128 ? (char)text[i] : '?';
+    line[i] = 0;
+    jkp_fatal(line);
+}
+
+// Not there is the engine's problem; there and not readable is worth a message.
+void jkp_archive_unopened(const char* path) {
+    char full[200];
+    jkp_path(full, sizeof(full), path);
+    if (access(full, F_OK) == 0) jkp_file_damaged(full, "empty, or cannot be read");
+}
+
 bool jkp_archive_holds(intptr_t handle, uint32_t offset, uint32_t count, uint32_t size) {
     file_t* f = (file_t*)handle;
     return offset <= f->size && count && count <= (f->size - offset) / size;
@@ -457,7 +472,7 @@ static stdFile_t file_open(const char* name, const char* mode) {
     size_t n = strlen(f->path);
     if (!n || f->path[n - 1] == '/') return 0;
     if (mode[0] == 'w') {
-        f->room = 8 * 1024;
+        f->room = is_save(f->path) ? 704 * 1024 : 8 * 1024; // the largest saved game is 675 KB
         f->data = aligned(f->room);
         if (!f->data) return 0;
         f->kind = WRITER;
@@ -603,15 +618,19 @@ void jkp_file_services(struct HostServices* hs) {
 
 // --- Is the game's data there? ---
 
-// An archive of which the name starts with `name`, in any case.
+// An archive of which the name starts with `name`, in any case, with something in it.
 static bool has_archive(const char* folder, const char* name) {
-    char path[160];
-    jkp_path(path, sizeof(path), folder);
-    DIR* dir   = opendir(path);
-    bool found = false;
+    char path[460];
+    jkp_path(path, 160, folder);
+    size_t length = strlen(path);
+    DIR*   dir    = opendir(path);
+    bool   found  = false;
     for (struct dirent* e; dir && !found && (e = readdir(dir)) != NULL;) {
-        size_t n = strlen(e->d_name);
-        found    = n > 4 && !strcasecmp(e->d_name + n - 4, ".gob") && !strncasecmp(e->d_name, name, strlen(name));
+        size_t      n = strlen(e->d_name);
+        struct stat info;
+        if (n < 5 || strcasecmp(e->d_name + n - 4, ".gob") || strncasecmp(e->d_name, name, strlen(name))) continue;
+        snprintf(path + length, sizeof(path) - length, "/%s", e->d_name);
+        found = stat(path, &info) == 0 && info.st_size > 0;
     }
     if (dir) closedir(dir);
     return found;

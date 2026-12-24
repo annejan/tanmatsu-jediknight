@@ -91,6 +91,8 @@ void             jkp_heap(uint32_t* used, uint32_t* peak);                // the
 // For the patched engine files.
 void        jkp_file_services(struct HostServices* services);
 void        jkp_file_damaged(const char* path, const char* what) __attribute__((noreturn));
+void        jkp_message_box(const uint16_t* text) __attribute__((noreturn));
+void        jkp_archive_unopened(const char* path);
 void        jkp_archive_entry(intptr_t file, uint32_t offset, int32_t size, char* name, size_t room);
 bool        jkp_archive_holds(intptr_t file, uint32_t offset, uint32_t count, uint32_t size);
 void*       jkp_archive_whole(intptr_t file, uint32_t position, uint32_t size, void** base);
