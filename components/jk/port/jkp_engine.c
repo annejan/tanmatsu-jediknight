@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: MIT
 //
-// Starts the engine in a level, without menus or films, and runs it: with a
-// test script, or until the machine side ends it. Counts where the time goes.
+// Starts the engine, in its menus or at once in a level, and runs it: until
+// the player quits, or with a test script. Counts where the time goes.
 //
-// A script has one command on each line. "at" is a picture's number.
+// A script has one command on each line. "at" is a turn's number: a picture
+// of the game, or a turn of a menu. "at +5" is 5 turns after the line before.
 //     at 30 down up       press a key (up down left right fire jump use run slideleft slideright)
 //     at 60 up up         let it go
 //     at 60 shot start    write the picture
@@ -12,6 +13,9 @@
 //     at 90 raster 0      upstream's polygons (1: the port's)
 //     at 100 quit
 //     every 60            write the average times after each 60 pictures
+//     at +5 tap enter     press and let go; also: char, mouse, button
+//     at +5 state here    write where the menus are; console endlevel: a cheat
+//     set level none      start in the menus
 //     set level 03katarn.jkl | set size 320x240 | set step 33 (ms of game time a picture)
 #include "jkp_port.h"
 
@@ -28,6 +32,8 @@
 #include "globals.h"
 #include "jk.h"
 #include "jkp_internal.h"
+
+#include <setjmp.h>
 
 jkp_config_t   jkp_config;
 int            jkp_autosave;
@@ -71,7 +77,8 @@ void jkp_error_dialog(const uint16_t* text) {
     int  i = 0;
     for (; text && text[i] && i < 127; i++) line[i] = text[i] < 128 ? (char)text[i] : '?';
     line[i] = 0;
-    if (jkp_config.script) jkp_fatal(line);
+    jkp_log("DIALOG %s", line);
+    if (jkp_config.level && jkp_config.script) jkp_fatal(line);
 }
 
 void jkp_opened(const char* name) {
@@ -148,7 +155,7 @@ static void script_settings(void) {
             if (!strcmp(name, "step")) jkp_config.step_ms = atoi(value);
             if (!strcmp(name, "level")) {
                 snprintf(level, sizeof(level), "%s", value);
-                jkp_config.level = level;
+                jkp_config.level = strcmp(level, "none") ? level : NULL;
             }
         }
         p = strchr(p, '\n');
@@ -159,6 +166,7 @@ static void script_settings(void) {
 // Before picture `frame`. False: the script ends here.
 static bool script(int frame, bool after) {
     bool go_on = true;
+    int  last  = 0;
     for (const char* p = jkp_config.script; p && *p;) {
         char        line[96];
         const char* end = strchr(p, '\n');
@@ -166,15 +174,18 @@ static bool script(int frame, bool after) {
         snprintf(line, sizeof(line), "%.*s", (int)(n < 95 ? n : 95), p);
         p += n + (end != NULL);
         int  at;
-        char command[16] = "", arg[64] = "";
+        char number[12] = "", command[16] = "", arg[64] = "";
         if (sscanf(line, "every %d", &s_every) == 1) continue;
-        if (sscanf(line, "at %d %15s %63[^\r]", &at, command, arg) < 2 || at != frame) continue;
+        if (sscanf(line, "at %11s %15s %63[^\r]", number, command, arg) < 2) continue;
+        last = at = number[0] == '+' ? last + atoi(number) : atoi(number);
+        if (at != frame) continue;
         if (after) {
             if (!strcmp(command, "shot")) jkp_screenshot(arg);
         } else if (!strcmp(command, "down")) jkp_keys[key_number(arg)] = 1;
         else if (!strcmp(command, "up")) jkp_keys[key_number(arg)] = 0;
         else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
         else if (!strcmp(command, "quit")) go_on = false;
+        else if (jkp_min_command(command, arg) || jkp_screens_command(command, arg)) continue;
         else if (!strcmp(command, "look")) {
             rdVector3  pyr   = {0};
             SithThing* thing = sithPlayer_g_pLocalPlayerThing;
@@ -191,22 +202,61 @@ static bool script(int frame, bool after) {
 
 // --- Start and loop ---
 
+static int     s_turn;
+static jmp_buf s_end;
+
+static bool turn_begin(void) {
+    s_virtual_ms += jkp_config.step_ms;
+    return script(s_turn, false);
+}
+static void turn_end(void) {
+    script(s_turn, true);
+    if (s_every && s_turn && s_turn % s_every == 0) report(s_turn + 1);
+    s_turn++;
+}
+bool jkp_next_turn(void) {
+    turn_end();
+    return turn_begin();
+}
+// A menu is a loop deep inside jkMain_GuiAdvance: no way back but this one.
+void jkp_leave(void) { longjmp(s_end, 1); }
+
+static void loop(const jkp_config_t* config) {
+    while (turn_begin() && !g_should_exit) {
+        int     turn = s_turn, state = jkSmack_currentGuiState;
+        int64_t before = jkp_clock_us();
+        jkp_pump();
+        jkp_perf_push(JKP_GAME);
+        jkMain_GuiAdvance();
+        jkp_perf_pop();
+        int took = (int)(jkp_clock_us() - before);
+        if (state != jkSmack_currentGuiState) jkp_state_changed();
+        if (!jkp_in_game()) jkp_menu_present();
+        if (turn == 0) {
+            if (config->level) jkp_log("LEVEL %s in %d ms, state %d", config->level, took / 1000, jkSmack_currentGuiState);
+            report(1);
+        } else if (took > s_worst_us) s_worst_us = took;
+        turn_end();
+    }
+}
+
 int jkp_engine_run(const jkp_config_t* config) {
     static char command[160]; // the engine cuts it in pieces
     jkp_config = *config;
     script_settings();
     config = &jkp_config;
-    snprintf(command, sizeof(command), "-autostart -sp -episode %s -map %s", config->episode, config->level);
+    if (config->level) snprintf(command, sizeof(command), "-autostart -sp -episode %s -map %s", config->episode, config->level);
 
     int64_t begin = jkp_clock_us();
     s_since       = begin;
     OpenJKDF2_Globals_Reset();
-    jkGuiTitle_bSkipLoadingWait    = 1;
+    jkGuiTitle_bSkipLoadingWait    = config->level != NULL;
+    jkp_autosave                   = config->level == NULL; // "restart" after the player died needs it
     openjkdf2_bIsLowMemoryPlatform = 1;
     Window_xSize = config->width;
     Window_ySize = config->height;
     if (!Main_Startup(command)) jkp_fatal("Main_Startup failed");
-    if (jkSmack_nextGuiState != JK_GAMEMODE_GAMEPLAY) jkp_fatal("the level did not start");
+    if (config->level && jkSmack_nextGuiState != JK_GAMEMODE_GAMEPLAY) jkp_fatal("the level did not start");
     jkp_log("START engine %d ms", (int)((jkp_clock_us() - begin) / 1000));
 
     sithInventory_g_bInitInventory = 1; // as the menu's "new game" does
@@ -217,23 +267,7 @@ int jkp_engine_run(const jkp_config_t* config) {
     Window_msg_main_handler(g_hWnd, WM_ACTIVATEAPP, 1, 0);
     Window_msg_main_handler(g_hWnd, WM_SHOWWINDOW, 0, 0);
 
-    for (int frame = 0; !g_should_exit; frame++) {
-        if (!script(frame, false)) {
-            report(frame);
-            break;
-        }
-        int64_t before = jkp_clock_us();
-        s_virtual_ms += jkp_config.step_ms;
-        jkp_perf_push(JKP_GAME);
-        jkMain_GuiAdvance();
-        jkp_perf_pop();
-        int took = (int)(jkp_clock_us() - before);
-        if (frame == 0) {
-            jkp_log("LEVEL %s in %d ms, state %d", config->level, took / 1000, jkSmack_currentGuiState);
-            report(1);
-        } else if (took > s_worst_us) s_worst_us = took;
-        script(frame, true);
-        if (s_every && frame && frame % s_every == 0) report(frame + 1);
-    }
+    if (setjmp(s_end) == 0) loop(config);
+    report(s_turn);
     return 0;
 }
