@@ -230,6 +230,12 @@ PATCHES = {
         ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
          "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
     ],
+    "Dss/sithGamesave.c": [
+        # A saved game in the seat of the E-WEB cannon: the cannon is tied to the player with physics of its own, which
+        # was not saved. After a load it stood beside the player's eyes on the floor.
+        ("(v7->attach_flags & (SITH_ATTACH_NOMOVE|SITH_ATTACH_FORCE_SERIALIZE)) != 0",
+         "(v7->attach_flags & (SITH_ATTACH_NOMOVE|SITH_ATTACH_FORCE_SERIALIZE|SITH_ATTACH_THING)) != 0"),
+    ],
     "Main/jkHudCameraView.c": [
         # The corners of the security camera's picture are made for 640x480: they were half outside this one.
         ('#include "jkHudCameraView.h"\n', '#include "jkHudCameraView.h"\n#include "General/stdMath.h"\n'),

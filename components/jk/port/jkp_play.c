@@ -148,15 +148,22 @@ static void count(const char* label, const char* name) {
     SithThing* kind   = template_of(name);
     int        all    = 0, alive = 0;
     float      health = 0;
+    SithThing* first  = NULL;
     for (int i = 0; kind && i <= sithWorld_g_pCurrentWorld->numThings; i++) {
         SithThing* thing = &sithWorld_g_pCurrentWorld->aThings[i];
         if (!thing->type || thing->pTemplate != kind) continue;
+        if (!all) first = thing;
         all++;
         if (thing->type != SITH_THING_ACTOR || (thing->flags & SITH_TF_DEAD)) continue;
         alive++;
         health += thing->actorParams.health;
     }
     jkp_log("COUNT %s: %s all %d alive %d health %.1f", label, name, all, alive, health);
+    if (first)
+        jkp_log("FIRST %s: thing %d pos %.3f %.3f %.3f look %.2f %.2f %.2f flags %x attach %x to %d light %.2f move %d", label, (int)first->idx,
+                first->position.x, first->position.y, first->position.z, first->orient.lvec.x, first->orient.lvec.y, first->orient.lvec.z, (unsigned)first->flags,
+                (unsigned)first->attach_flags, (first->attach_flags & SITH_ATTACH_THING) ? (int)first->attachedThing->idx : -1,
+                first->light, (int)first->moveType);
 }
 
 static void act(SithThing* player, const char* name, int message, int skip) {
