@@ -25,6 +25,15 @@ Part "screens". To be merged into NOTES.md; the table is for the README.
 - `main/message.c` draws the text screen, without anything of the badge, so
   that a PC can draw it too. It breaks long lines: 58 letters fit.
 
+- A read that fails once is tried again, for the check as well as for the
+  pictures, as in the engine's own reader. If one game's pictures stay
+  unreadable, the texts take the other game's letters.
+- The badge starts USB 3 seconds after the app, so a mouse or controller works
+  in the choice only after that. The keyboard works at once.
+- About 1.2 MB are read for the two pictures and the letters. With the card
+  model of NOTES.md, and 2 KB for each command, that is about half a second.
+  **Not measured on the badge.**
+
 On the PC:
 
     build/host/jediknight choose <card folder> "right shot:name enter" [script] [level]
@@ -93,3 +102,22 @@ No default key, as in Jedi Knight: Free Look (it is always on), Screenshot, Debu
   key twice, each power, the steps to the side.
 - The benchmarks need a fresh or unused player folder: after the menu test the
   same folder gave another checksum for b03 (a setting of the player changed).
+
+## Second look (the check of this part)
+
+Run on the PC, all right unless it says otherwise:
+
+- All tests above again, for both games; b01, b03 and b09 have the same checksums.
+- Each of the first 30 reads of the choice failing once: before, 16 of the 30 lost a picture, the title,
+  the line with the keys or other text. Now none does.
+- 120 pairs of small archives with damaged tables, pictures and letters, with the address and
+  undefined-behaviour sanitizers: no message, no crash.
+- A new player, quit, a new process: every key of the table still works, also the steps to the side.
+- Removing the only player leads to "New Player"; the credits run to their end and go back to the menu.
+- The stars screen with all four columns open: the arrows get to them. A column with "Choose 2" locks
+  its other powers when two are taken; that is the game's rule.
+- The power button in the choice leaves.
+- The dark blue credits are the makers' colours, the same as in Jedi Knight.
+- The names of the items are those of the game's own texts (COG_00043, COG_00052 to 57).
+- Both badge builds link: `TEST=1` and `RELEASE=1`.
+- Not looked at by anybody: the choice on a real panel, its time from a real card, the keys with Fn, USB in the choice.
