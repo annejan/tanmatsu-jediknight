@@ -58,8 +58,8 @@ size_t jkp_path(char* out, size_t size, const char* path) {
 
 bool jkp_is_loose(const char* path, const char* mode) {
     if (mode[0] != 'r') return true;
-    static const char* const folders[] = {"player", "controls", "episode", "resource"};
-    for (int i = 0; i < 4; i++) {
+    static const char* const folders[] = {"player", "controls", "episode", "resource", "video"};
+    for (int i = 0; i < 5; i++) {
         size_t n = strlen(folders[i]);
         if (!strncasecmp(path, folders[i], n) && (path[n] == '/' || path[n] == '\\')) return true;
     }

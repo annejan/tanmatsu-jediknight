@@ -230,11 +230,12 @@ jkp_smk_t* jkp_smk_open(const char* path) {
     s->info.pictures = get32(h + 12);
     int32_t  speed   = get32(h + 16);
     uint32_t trees = get32(h + 52), size[TREES] = {get32(h + 56), get32(h + 60), get32(h + 64), get32(h + 68)};
+    if (speed > 1000 || speed < -100000) goto bad;
     s->info.us = speed > 0 ? speed * 1000 : speed < 0 ? speed * -10 : 100000;
     for (int i = 0; i < 7; i++) s->track_flags[i] = get32(h + 72 + 4 * i);
     if (s->info.width <= 0 || s->info.width > 640 || s->info.height <= 0 || s->info.height > 480 || (s->info.width & 3) ||
         (s->info.height & 3) || s->info.pictures <= 0 || s->info.pictures > 100000 || trees > 4 * 1024 * 1024 ||
-        s->info.us < 1000 || s->info.us > 1000000)
+        s->info.us < 1000)
         goto bad;
     if ((s->track_flags[0] & 0x40000000) && !(s->track_flags[0] & 0x0c000000)) {
         s->info.rate       = s->track_flags[0] & 0xffffff;

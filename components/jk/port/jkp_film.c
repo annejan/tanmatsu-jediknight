@@ -46,6 +46,7 @@ static struct {
     int        shown, late;
     int64_t    decode_us, worst_us;
     bool       paint;       // the text changed
+    uint8_t    menu_colours[768];
 } s_film;
 
 static bool skip_key(WPARAM key) { return key == VK_ESCAPE || key == VK_RETURN; }
@@ -79,8 +80,7 @@ static void clear(int y, int height) {
            height * Video_menuBuffer.format.rowSize);
 }
 
-// The film's colours are the whole palette, but text is drawn with the colours
-// of the menus. The nearest ones of the film take their place.
+// The font has one colour, 255, which is light grey in the films' own palettes.
 static void text(int y, int height, rdRect* rect, const char16_t* line, int where) {
     clear(y, height);
     if (line && jkCutscene_subtitlefont) stdFont_Draw4(&Video_menuBuffer, jkCutscene_subtitlefont, rect->x, y, rect->width, height, where, line, 0);
@@ -97,6 +97,7 @@ static void show(void) {
         jkCutscene_dword_55AA50 = jkCutscene_dword_55B750;
         s_film.paint            = false;
     }
+    memcpy(stdDisplay_gammaPalette, jkp_smk_palette(s_film.smk), 768); // what a screenshot takes
     jkp_show(stdDisplay_VBufferGetPixels(&Video_menuBuffer), Video_menuBuffer.format.width, Video_menuBuffer.format.height,
              jkp_smk_palette(s_film.smk));
 }
@@ -112,7 +113,8 @@ int jkCutscene_sub_421310(char* path) {
     if (!s_film.smk) return 1;
     const jkp_smk_info_t* info = jkp_smk_info(s_film.smk);
     jkGui_SetModeMenu(stdDisplay_masterPalette);
-    // The film is wider than the port's menus could be made: leave, do not write outside.
+    // After a level the engine finds the mode already set, with the level's size.
+    if (Video_menuBuffer.format.width < info->width) stdDisplay_SetMode(0, stdDisplay_masterPalette, 1);
     if (Video_menuBuffer.format.width < info->width || Video_menuBuffer.format.height < TOP + info->height) {
         jkp_log("film: %dx%d does not fit in %dx%d", info->width, info->height, (int)Video_menuBuffer.format.width,
                 (int)Video_menuBuffer.format.height);
@@ -120,6 +122,7 @@ int jkCutscene_sub_421310(char* path) {
         jkGui_SetModeGame();
         return 1;
     }
+    memcpy(s_film.menu_colours, stdDisplay_gammaPalette, 768);
     clear(0, Video_menuBuffer.format.height);
     if (info->rate && jkp_stream_open(&jkp_film_stream, RING)) {
         jkp_stream_reset(&jkp_film_stream, info->rate);
@@ -143,6 +146,7 @@ int jkCutscene_sub_421410() {
     const int n = s_film.next ? s_film.next : 1;
     jkp_log("FILM end: %d pictures, %d shown, %d late; decoded in %d us, at most %d us", s_film.next, s_film.shown,
             s_film.late, (int)(s_film.decode_us / n), (int)s_film.worst_us);
+    memcpy(stdDisplay_gammaPalette, s_film.menu_colours, 768);
     jkp_audio_lock();
     jkp_film_stream.on = false;
     jkp_audio_unlock();
