@@ -26,6 +26,11 @@
 - Saves cut off at 5 places, and one flipped bit at 9: "This saved game is damaged.", the game goes on. Only a flip in the
   checksum of the header is let through by a load: the save itself is good (the list of saves does refuse it).
 - `ulimit -f 200` with SIGXFSZ ignored: "The game could not be saved. Is the SD card full?", the old save is unchanged.
+- `tools/host/fat.c` (preloaded): a card like FAT, with faults. The power cut before each of the 83 changes that a first
+  start with two saves makes (44 of them tried): the next start loads the save each time, no `.new` file is left.
+  Full card, failing sync, reads that fail once (tried again) or stay failing (named): all with a message.
+- 45 made-up damages of a save, a `.plr` and a cvars file with the address sanitizer: no message of it, no crash.
+- The keys F9 and F10 (quick save and quick load) work.
 - Archives that are missing, empty, cut off, or noise are named; names in another case and a Mac's `._` files are fine.
 - b01, b03 and b09: 122 pictures and the same checksums as before (faf19c92, d15c087e, 04730ae4).
 
@@ -47,6 +52,7 @@ Memory (32-bit PC build, with the 1.5 MB cache): 7.8 to 14.5 MB during play, 18.
 | Build | Result |
 |---|---|
 | Badge, compile and link, `make build TEST=1` | exit 0, application.bin 0x135bd0 bytes, 61 % of the partition free. Not run on a badge |
+| The same after the check | exit 0, 0x135e50 bytes, 61 % free. Not run on a badge |
 
 ## Lessons
 - Most loading time was not the card: `sscanf` with soft double and a line reader that reads a byte at a time were more
@@ -62,7 +68,16 @@ Memory (32-bit PC build, with the 1.5 MB cache): 7.8 to 14.5 MB during play, 18.
 - The engine's message box was an `assert(0)`: the reason was lost. It is now a named fatal message.
 - `r_fov` has no effect: upstream sets 98 degrees for each picture on small machines (`Main/sithMain.c`).
 
+- picolibc on the badge has no `nanosleep`: the PC build does not see that, only the link of the badge does.
+- A table of open archives that is too small hides episodes without a word: the menu opens each one on the card.
+- Keys that are bound with other flags than the reader of the player's file expects are lost at the next start (crouch on the pad).
+- Level 15 (15maw) stops at upstream's limit of a million steps in the first picture after a load: 16 ms on a PC against 0.2,
+  so perhaps half a second to a second on the badge. Later pictures are normal.
+
 ## For the merge
+- `quit_to_launcher` calls `jkp_files_close`: it waits up to 3 s for a write that is busy, and after it nothing is written
+  any more. So `jkp_settings_write` must come before it.
+- One line of `sithControl_MapDefaultsJoystick` is patched here (`KEY_JOY1_B2`, crouch). Drop it if the input part replaces that block.
 - `jkp_engine_run` must keep, in this order: `jkp_data_missing`, `jkp_files_start`, the engine's start, `jkp_tour_turn` and
   `jkp_settings_turn` after each picture, `jkp_settings_write` at the end. Menus that have a loop of their own must call
   `jkp_settings_turn` too, and the power button must reach `jkp_settings_write` on the game task.

@@ -31,7 +31,6 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
 
 #include "jk.h"
@@ -456,7 +455,7 @@ bool jkp_file_replace(const char* path, const void* data, uint32_t size) {
 // Any task, before a restart: a write that is busy ends first, and no other begins.
 void jkp_files_close(void) {
     atomic_store(&s_closed, true);
-    for (int i = 0; i < 300 && atomic_load(&s_writing); i++) nanosleep(&(struct timespec){.tv_nsec = 10000000}, NULL);
+    for (int i = 0; i < 300 && atomic_load(&s_writing); i++) usleep(10000);
 }
 
 // .new files that a power cut left. Only the players' folders have them.
