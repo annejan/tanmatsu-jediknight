@@ -174,7 +174,20 @@ static int scan(const char* s, const char* format, va_list args, bool* known) {
     return done;
 }
 
+#ifdef JKP_CHECK_PARSE
+// All lines that the engine reads values from: the same number with JKP_UPSTREAM_TEXT=1, which takes upstream's line reader.
+uint32_t    jkp_text_sum = 2166136261u, jkp_text_count;
+static void add_line(const char* s) {
+    jkp_text_count++;
+    for (; *s; s++) jkp_text_sum = (jkp_text_sum ^ (uint8_t)*s) * 16777619u;
+    jkp_text_sum = (jkp_text_sum ^ 10) * 16777619u;
+}
+#endif
+
 int jkp_sscanf(const char* s, const char* format, ...) {
+#ifdef JKP_CHECK_PARSE
+    add_line(s);
+#endif
     va_list args;
     bool    known = true;
     va_start(args, format);
@@ -233,6 +246,12 @@ size_t jkp_text_line(void* handle, char* out, size_t room, int* lines) {
     if (!start || room < 2) return 0;
     const char* end = start + left;
     while (from < end && !length) {
+        if ((size_t)(end - from) < room) { // of a big text only a part is in memory: here is the next one
+            jkp_text_skip(handle, from - start);
+            start = from = jkp_text_here(handle, &left);
+            if (!start || !left) return 0;
+            end = start + left;
+        }
         const char* stop = (size_t)(end - from) < room - 1 ? end : from + (room - 1);
         ++*lines;
         if (*from == ';' || *from == '#' || *from == '\n' || *from == '\r') {
@@ -263,6 +282,20 @@ size_t jkp_text_line(void* handle, char* out, size_t room, int* lines) {
 // Cuts a line at spaces and commas. args gets a key and a value for each
 // piece: "a=b" gives a and b, "a" gives a twice.
 int jkp_split(char* line, char** args, int most) {
+#ifdef JKP_CHECK_PARSE
+    static char copy[8192];
+    const char* right[1024];
+    int         count = 0;
+    add_line(line);
+    snprintf(copy, sizeof(copy), "%s", line);
+    for (char* word = strtok(copy, ", \t\n\r"); word && count < 512; word = strtok(NULL, ", \t\n\r")) {
+        char* equals         = strchr(word, '=');
+        right[2 * count]     = word;
+        right[2 * count + 1] = equals ? equals + 1 : word;
+        if (equals) *equals = 0;
+        count++;
+    }
+#endif
     int n = 0;
     for (char* p = line; n < most; n++) {
         while (*p == ' ' || *p == ',' || *p == '\t' || *p == '\n' || *p == '\r') p++;
@@ -278,5 +311,10 @@ int jkp_split(char* line, char** args, int most) {
         args[2 * n + 1] = value;
         if (*p) *p++ = 0;
     }
+#ifdef JKP_CHECK_PARSE
+    bool same = n == count;
+    for (int i = 0; i < 2 * n && same; i++) same = !strcmp(args[i], right[i]);
+    if (!same) jkp_log("PARSE split: %d pieces, not %d, or another text: %s", n, count, line);
+#endif
     return n;
 }

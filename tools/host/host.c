@@ -41,13 +41,17 @@ void*           __real_calloc(size_t n, size_t size);
 void*           __real_realloc(void* p, size_t size);
 void*           __real_aligned_alloc(size_t align, size_t size);
 void            __real_free(void* p);
+void            heap_start(void); // heap.c: who holds it
+void            heap_note(void* p, size_t size);
+void            heap_forget(void* p);
+void            heap_report(void);
 static void*    count(void* p) {
-    if (p) s_heap += malloc_usable_size(p) + 8;
+    if (p) s_heap += malloc_usable_size(p) + 8, heap_note(p, malloc_usable_size(p) + 8);
     if (s_heap > s_heap_most) s_heap_most = s_heap;
     return p;
 }
 static void uncount(void* p) {
-    if (p) s_heap -= malloc_usable_size(p) + 8;
+    if (p) s_heap -= malloc_usable_size(p) + 8, heap_forget(p);
 }
 void* __wrap_malloc(size_t size) { return count(__real_malloc(size)); }
 void* __wrap_calloc(size_t n, size_t size) { return count(__real_calloc(n, size)); }
@@ -64,6 +68,7 @@ void jkp_heap(uint32_t* used, uint32_t* peak) {
     *used       = s_heap;
     *peak       = s_heap_most;
     s_heap_most = s_heap;
+    heap_report();
 }
 void* jkp_fast_alloc(size_t size, const char* what) { return calloc(1, size); }
 void  jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
@@ -92,6 +97,7 @@ bool jkp_event_next(jkp_event_t* out) { return jkp_script_event(out); }
 int main(int argc, char** argv) {
     if (argc < 3) return fprintf(stderr, "jediknight <data folder> <script> [level] [WxH] [ms a picture]\n"), 2;
     s_write_menus = getenv("JKP_MENUS") != NULL;
+    heap_start();
     static char script[65536];
     FILE*       f = fopen(argv[2], "rb");
     if (!f) return perror(argv[2]), 2;
@@ -111,6 +117,10 @@ int main(int argc, char** argv) {
     config.players = getenv("JKP_PLAYERS");
     int result = jkp_engine_run(&config);
     jkp_sound_end();
+#ifdef JKP_CHECK_PARSE
+    extern uint32_t jkp_text_sum, jkp_text_count;
+    jkp_log("TEXT %u lines, sum %08x", (unsigned)jkp_text_count, (unsigned)jkp_text_sum);
+#endif
     jkp_log("END pictures %d checksum %08x, menu pictures %d", s_pictures, s_checksum, s_menu_pictures);
     fflush(stdout);
     _Exit(result);

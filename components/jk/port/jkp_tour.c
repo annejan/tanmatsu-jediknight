@@ -40,7 +40,7 @@ static void key(const char* name, bool down) { jkp_script_command(down ? "down" 
 
 static bool        s_on, s_shots;
 static int         s_first = 1, s_last = 999;
-static int         s_level, s_time, s_problems, s_quiet;
+static int         s_level, s_time, s_problems, s_quiet, s_load_us;
 static uint32_t    s_used_first, s_most;
 static char        s_first_name[32];
 static rdVector3   s_position;
@@ -58,7 +58,7 @@ static void load(const char* name) {
     snprintf(file, sizeof(file), "%s.jks", name);
     bool started = sithGamesave_Restore(file, 0, 1);
     jkp_log("LOAD %s %s", file, started ? "starts" : "was refused");
-    if (started) s_loading = "saved game";
+    if (started) s_loading = "saved game", s_load_us = 0;
     else if (s_on) s_problems++;
 }
 
@@ -70,6 +70,7 @@ static void go_to(const char* level) {
     jkSmack_stopTick     = 1;
     jkSmack_nextGuiState = 5;
     s_loading            = "level";
+    s_load_us            = 0;
 }
 
 static void look(float yaw) {
@@ -133,13 +134,20 @@ static void check(const char* what) {
 
 // After each picture. False: the tour is over.
 bool jkp_tour_turn(int took_us) {
-    if (s_loading && jkSmack_currentGuiState == 5 && !jkSmack_stopTick && sithWorld_g_pCurrentWorld) {
-        if (s_on) report(s_loading, took_us);
-        else jkp_log("LOADED %s in %d ms", s_loading, took_us / 1000);
+    // Mysteries of the Sith shows a film after some levels are loaded: the longest turn was the load.
+    if (s_loading && took_us > s_load_us) s_load_us = took_us;
+    if (s_loading && jkSmack_currentGuiState == JK_GAMEMODE_GAMEPLAY && !jkSmack_stopTick && sithWorld_g_pCurrentWorld) {
+        if (s_on) report(s_loading, s_load_us);
+        else jkp_log("LOADED %s in %d ms", s_loading, s_load_us / 1000);
         if (s_on && !strcmp(s_loading, "level")) s_time = 0;
         s_loading = NULL;
     }
     if (!s_on) return true;
+    if (jkSmack_currentGuiState == JK_GAMEMODE_MOTS_CUTSCENE && s_level) {
+        static int s_film;
+        if (++s_film % 10 == 0) jkp_script_command("tap", "esc", false);
+        return true;
+    }
     if (!s_level) {
         s_level           = s_first;
         const char* name  = NULL;
@@ -147,12 +155,13 @@ bool jkp_tour_turn(int took_us) {
         if (name) go_to(name);
         return true;
     }
-    if (jkSmack_currentGuiState != 5 && ++s_quiet > 100) {
+    if (jkSmack_currentGuiState != JK_GAMEMODE_GAMEPLAY && ++s_quiet > 100) {
         jkp_log("TOUR PROBLEM %s: the game left the level, state %d", jkMain_aLevelJklFname, jkSmack_currentGuiState);
         s_problems++;
         s_time = 1000;
     }
-    if (jkSmack_currentGuiState == 5) s_quiet = 0;
+    if (jkSmack_currentGuiState == JK_GAMEMODE_GAMEPLAY) s_quiet = 0;
+    if (s_loading && s_time < 1000) return true;
     SithThing* player = sithPlayer_g_pLocalPlayerThing;
     int        t      = s_time++;
     if (t == 0 && !s_first_name[0]) {
