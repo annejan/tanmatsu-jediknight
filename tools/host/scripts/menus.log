@@ -1,5 +1,6 @@
 == start
 MENU New Player:  (field)
+NO ESCAPE from this menu
 STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
 MENU Single Player: Single Player
 STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
@@ -12,6 +13,7 @@ STATE esc: gui 6 depth 1 focus 3 'Return To Game' value 3 level 01narshadda.jkl
 exit 0
 == main
 MENU New Player:  (field)
+NO ESCAPE from this menu
 STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
 MENU Single Player: Single Player
 MENU Cutscenes:  (field)
@@ -39,6 +41,7 @@ MENU Quit Jedi Knight: Yes
 exit 0
 == setup
 MENU New Player:  (field)
+NO ESCAPE from this menu
 STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
 MENU Single Player: Single Player
 MENU General options: General
@@ -86,6 +89,7 @@ STATE main: gui 3 depth 1 focus 5 'Setup' value 3 level -
 exit 0
 == mouse
 MENU New Player:  (field)
+NO ESCAPE from this menu
 STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
 MENU Single Player: Single Player
 STATE over: gui 3 depth 1 focus 0 'Single Player' value 3 level -
@@ -98,6 +102,7 @@ STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
 exit 0
 == game
 MENU New Player:  (field)
+NO ESCAPE from this menu
 STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
 MENU Single Player: Single Player
 MENU Single Player: New Game
@@ -132,9 +137,13 @@ MENU Abort Game: Yes
 STATE abort: gui 6 depth 1 focus 2 'Yes' value 3 level 01narshadda.jkl
 MENU Single Player: Single Player
 STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
+STATE credits: gui 13 depth 0 focus -1 '' value 0 level -
+MENU Single Player: Credits
+STATE aftergame: gui 3 depth 1 focus 6 'Credits' value 3 level -
 exit 0
 == end
 MENU New Player:  (field)
+NO ESCAPE from this menu
 STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
 MENU Single Player: Single Player
 MENU Single Player: New Game
@@ -152,6 +161,8 @@ STATE stars: gui 9 depth 1 focus 6 'Ok' value 3 level -
 MENU Speed: 
 STATE star: gui 9 depth 1 focus 12 '' value 11 level -
 STATE star2: gui 9 depth 1 focus 12 '' value 11 level -
-STATE quit: gui 9 depth 1 focus 12 '' value 11 level -
+MENU Abort Game: Yes
+STATE quit: gui 9 depth 1 focus 2 'Yes' value 3 level -
+MENU Speed: 
 STATE level6: gui 5 depth 0 focus -1 '' value 0 level 06abarons.jkl
 exit 0

@@ -100,4 +100,11 @@ at +2 tap enter
 at +5 state wait
 at +3 state main
 at +0 shot main
+at +2 tap down
+at +2 tap down
+at +2 tap down
+at +2 tap enter
+at +20 state credits
+at +2 tap esc
+at +3 state aftergame
 at +2 quit

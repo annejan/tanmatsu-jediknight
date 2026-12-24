@@ -20,7 +20,7 @@ for name in start main setup mouse game end; do
     echo "== $name"
     result=0
     timeout 60 "$here/../../build/host/jediknight" "$data" "$here/scripts/menus-$name.txt" none 320x200 25 > "$name.out" 2>&1 || result=$?
-    grep -E '^(MENU|STATE|DIALOG|FATAL|UNREACHABLE|script:)' "$name.out" | grep -v '^STATE wait' || true
+    grep -E '^(MENU|STATE|DIALOG|FATAL|UNREACHABLE|NO ESCAPE|script:)' "$name.out" | grep -v '^STATE wait' || true
     echo "exit $result"
 done > menus.log
 [ "${3:-}" != -u ] || cp menus.log "$here/scripts/menus.log"

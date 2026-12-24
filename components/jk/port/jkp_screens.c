@@ -256,7 +256,7 @@ static void move_focus(jkGuiMenu* menu, int dx, int dy) {
 }
 
 #ifndef ESP_PLATFORM
-// A test on the PC: can the arrows alone get to each item of this menu?
+// A test on the PC: can the arrows alone get to each item of this menu, and does Escape do something?
 static void check_arrows(jkGuiMenu* menu, jkGuiElement* from) {
     uint8_t seen[128] = {0};
     int     queue[128], in = 0, out = 0;
@@ -273,6 +273,8 @@ static void check_arrows(jkGuiMenu* menu, jkGuiElement* from) {
         char name[64];
         if (can_focus(e) && !seen[e - menu->paElements]) jkp_log("UNREACHABLE item %d %s", (int)(e - menu->paElements), text_of(e, name, sizeof(name)));
     }
+    const jkGuiElement* escape = menu->pEscapeKeyShortcutElement;
+    if (!escape || !can_focus(escape)) jkp_log("NO ESCAPE from this menu");
 }
 #endif
 
@@ -470,6 +472,7 @@ static void key_down(jkGuiMenu* menu, int dik) {
 static bool is_binding(void) { return jkGuiKeyboard_bOnceIdk != 0; }
 
 void jkp_menu_key(int dik, bool down) {
+    if (down && s_pointer) s_pointer = false, s_dirty = true; // here: a gamepad's buttons come without an event
     if (dik == K_LSHIFT || dik == K_RSHIFT) s_shift = down;
     jkGuiMenu* menu = jkGuiRend_menuNestDepth ? jkGuiRend_activeMenu : NULL;
     if (!menu) {
@@ -501,7 +504,6 @@ bool jkp_menu_event(const jkp_event_t* event) {
     jkGuiMenu* menu = jkGuiRend_menuNestDepth ? jkGuiRend_activeMenu : NULL;
     switch (event->kind) {
         case JKP_EV_KEY:
-            if (event->down && s_pointer) s_pointer = false, s_dirty = true;
             jkp_menu_key(event->code, event->down);
             break;
         case JKP_EV_CHAR:

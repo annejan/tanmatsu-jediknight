@@ -141,6 +141,9 @@ PATCHES = {
     ],
     "Win95/Windows.c": [
         ('    jk_printf("FATAL ERROR: %s\\n", tmp);\n    while(1);\n', '    jkp_engine_error(tmp);\n', None),
+        # The game's key handler stayed after a level: Escape in a film or the
+        # credits then opened the menu of a level that was gone, and crashed.
+        ("#ifndef SDL2_RENDER\n    if ( Windows_bInittedGdi )\n#endif\n    {", "    {"),
     ],
     "Gui/jkGUIDialog.c": [
         ("    jkGuiDialog_Ok_buttons[0].wstr = stringA;\n    jkGuiDialog_Ok_buttons[1].wstr = stringB;\n",
@@ -194,6 +197,12 @@ PATCHES = {
         ("        jkGuiRend_MenuSetEscapeKeyShortcutElement(&jkGuiEsc_menu, &jkGuiEsc_aElements[JKGUIESC_ELMT_RETURNTOGAME]);\n",
          "        jkGuiRend_MenuSetEscapeKeyShortcutElement(&jkGuiEsc_menu, &jkGuiEsc_aElements[JKGUIESC_ELMT_RETURNTOGAME]);\n"
          "        jkGuiRend_MenuSetReturnKeyShortcutElement(&jkGuiEsc_menu, &jkGuiEsc_aElements[JKGUIESC_ELMT_RETURNTOGAME]);\n"),
+    ],
+    "Gui/jkGUIForce.c": [
+        # Between two levels Escape did nothing, or pressed OK when the powers had been looked at in a level.
+        ("    jkGuiRend_MenuSetReturnKeyShortcutElement(jkGuiForce_pMenu, &jkGuiForce_pElements[EIDX_OK_BUTTON]);\n\n    int clicked;",
+         "    jkGuiRend_MenuSetReturnKeyShortcutElement(jkGuiForce_pMenu, &jkGuiForce_pElements[EIDX_OK_BUTTON]);\n"
+         "    jkGuiRend_MenuSetEscapeKeyShortcutElement(jkGuiForce_pMenu, &jkGuiForce_pElements[bEnableIdk ? EIDX_QUIT : EIDX_OK_BUTTON]);\n\n    int clicked;"),
     ],
     "Gui/jkGUISaveLoad.c": [
         ("    _wcsncpy(jkGuiSaveLoad_word_559830, &jkGuiSaveLoad_word_559C54[8], 0xFFu);\n    jkGuiSaveLoad_word_559830[255] = 0;\n    while ( 1 )",
