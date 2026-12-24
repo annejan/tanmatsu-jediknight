@@ -16,7 +16,8 @@
 //   leaves the old file, or a complete .new file that the next start takes.
 //
 // A saved game ends with its length and checksums; a damaged one is refused
-// before the engine reads any of it.
+// before the engine reads any of it. A player's file (.plr, text) ends with a
+// comment with its checksum, and the one before it is kept as .bak.
 //
 // Only the game's task calls this. Big buffers are over 128 bytes, which
 // malloc and aligned_alloc on the badge take from PSRAM.
@@ -268,10 +269,43 @@ uint8_t* jkp_file_load(const char* path, uint32_t* size) {
     return data;
 }
 
-static bool is_save(const char* path) {
+static bool has_ending(const char* path, const char* ending) {
     size_t n = strlen(path);
     if (n > 4 && !strcasecmp(path + n - 4, NEW_SUFFIX)) n -= 4;
-    return n > 4 && !strncasecmp(path + n - 4, ".jks", 4);
+    return n > 4 && !strncasecmp(path + n - 4, ending, 4);
+}
+static bool is_save(const char* path) { return has_ending(path, ".jks"); }
+static bool is_player(const char* path) { return has_ending(path, ".plr"); }
+
+#define PLAYER_END "# check "
+
+// A player's file without the comment is one from elsewhere, or changed by hand: good.
+static bool player_is_good(const uint8_t* data, uint32_t size) {
+    unsigned check = 0;
+    int      mark  = (int)size - (int)(sizeof(PLAYER_END) - 1 + 9);
+    if (size < 40) return false;
+    if (memcmp(data + mark, PLAYER_END, sizeof(PLAYER_END) - 1)) return strstr((const char*)data, PLAYER_END) == NULL;
+    sscanf((const char*)data + mark + sizeof(PLAYER_END) - 1, "%x", &check);
+    return check == crc(0, data, mark);
+}
+
+static void backup_name(char* out, size_t size, const char* path) {
+    snprintf(out, size, "%.*s.bak", (int)strlen(path) - 4, path);
+}
+
+// A player's file, or the one before it.
+static uint8_t* load_player(const char* path, uint32_t* size) {
+    char     backup[210];
+    uint8_t* data = jkp_file_load(path, size);
+    if (data && player_is_good(data, *size)) return data;
+    bool damaged = data != NULL;
+    free(data);
+    backup_name(backup, sizeof(backup), path);
+    data = jkp_file_load(backup, size);
+    if (damaged || data) jkp_log("FILES %s is %s, the one before it is %s", path, damaged ? "damaged" : "missing", data ? "there" : "missing too");
+    if (data && player_is_good(data, *size)) return data;
+    free(data);
+    return NULL;
 }
 
 // 0: not a complete saved game; otherwise its size without the end mark.
@@ -307,7 +341,8 @@ static uint8_t* read_save_header(const char* path, uint32_t* size) {
 jkp_save_state_t jkp_save_check(const char* path) {
     char     full[200];
     uint32_t size = 0;
-    jkp_path(full, sizeof(full), path);
+    size_t length = jkp_path(full, sizeof(full), path);
+    if (!length || full[length - 1] == '/') return JKP_SAVE_MISSING; // nothing saved yet: the folder's name
     uint8_t* data = jkp_file_load(full, &size);
     if (!data) return access(full, F_OK) == 0 ? JKP_SAVE_DAMAGED : JKP_SAVE_MISSING;
     bool good = save_size(data, size) != 0;
@@ -350,6 +385,12 @@ bool jkp_file_replace(const char* path, const void* data, uint32_t size) {
         good               = back && back_size == size && !memcmp(back, data, size);
         free(back);
         if (good) {
+            if (is_player(path)) {
+                char backup[210];
+                backup_name(backup, sizeof(backup), path);
+                remove(backup);
+                rename(path, backup);
+            }
             remove(path);
             if (rename(part, path) == 0) {
                 jkp_log("FILES wrote %s, %u bytes in %d ms", name_of(path), (unsigned)size, (int)((jkp_clock_us() - started) / 1000));
@@ -384,7 +425,7 @@ static void recover(const char* folder, int depth) {
         uint32_t size = 0;
         uint8_t* data = access(path, F_OK) == 0 ? NULL : jkp_file_load(names[i], &size);
         // The old file goes only after the new one was found complete, so a .new file without it is complete.
-        bool good = data && size && (!is_save(path) || save_size(data, size));
+        bool good = data && size && (!is_save(path) || save_size(data, size)) && (!is_player(path) || player_is_good(data, size));
         free(data);
         if (good && rename(names[i], path) == 0) jkp_log("FILES %s is back after an interrupted write", name_of(path));
         else remove(names[i]);
@@ -414,6 +455,7 @@ static stdFile_t file_open(const char* name, const char* mode) {
     memset(f, 0, sizeof(*f));
     jkp_path(f->path, sizeof(f->path), name);
     size_t n = strlen(f->path);
+    if (!n || f->path[n - 1] == '/') return 0;
     if (mode[0] == 'w') {
         f->room = 8 * 1024;
         f->data = aligned(f->room);
@@ -425,7 +467,7 @@ static stdFile_t file_open(const char* name, const char* mode) {
         f->kind = ARCHIVE;
         f->size = s_archives[f->archive].size;
     } else {
-        f->data = jkp_file_load(f->path, &f->size);
+        f->data = is_player(f->path) ? load_player(f->path, &f->size) : jkp_file_load(f->path, &f->size);
         if (!f->data) return 0;
         if (is_save(f->path)) {
             f->size = save_size(f->data, f->size);
@@ -486,6 +528,12 @@ static int file_close(stdFile_t file) {
                               crc(0, f->data, f->size)};
             f->at = f->size;
             file_write(file, &end, sizeof(end));
+        }
+        if (f->data && is_player(f->path)) {
+            char end[32];
+            int  n = snprintf(end, sizeof(end), PLAYER_END "%08x\n", (unsigned)crc(0, f->data, f->size));
+            f->at  = f->size;
+            file_write(file, end, n);
         }
         s_write_ok = f->data && jkp_file_replace(f->path, f->data, f->size);
         if (!s_write_ok) result = -1;

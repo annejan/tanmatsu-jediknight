@@ -13,6 +13,7 @@
 //     at 70 level 03katarn.jkl
 //     at 80 die               after this "fire" loads the last saved game
 //     at 90 health 50
+//     at 95 cvar hud_scale 3  a setting, and the player's files are written
 //     tour                    all levels; "tour 3 5": the third to the fifth
 //     tour shots              and a picture of each level
 #include <stdlib.h>
@@ -24,6 +25,8 @@
 #include "Main/jkEpisode.h"
 #include "Main/jkMain.h"
 #include "Main/jkSmack.h"
+#include "Main/sithCvar.h"
+#include "World/jkPlayer.h"
 #include "World/sithActor.h"
 #include "World/sithThing.h"
 #include "World/sithWorld.h"
@@ -82,9 +85,14 @@ bool jkp_files_command(const char* command, const char* arg) {
     else if (!strcmp(command, "load")) load(arg);
     else if (!strcmp(command, "level")) go_to(arg);
     else if (!strcmp(command, "die")) {
-        if (player) sithThing_DamageThing(player, player, 1000.0f, 1);
+        if (player) sithThing_DamageThing(player, player, 1000.0f, 0x40); // a fall
     } else if (!strcmp(command, "health")) {
         if (player) player->actorParams.health = jkp_atof(arg);
+    } else if (!strcmp(command, "cvar")) {
+        char name[48], value[32];
+        if (sscanf(arg, "%47s %31s", name, value) == 2) sithCvar_SetFromString(name, value);
+        jkPlayer_WriteConf(jkPlayer_playerShortName);
+        jkp_log("CVAR %s", arg);
     } else return false;
     return true;
 }
@@ -180,6 +188,10 @@ bool jkp_tour_turn(int took_us) {
     if (t == 87) check("saved game");
     if (s_level % 3 == 2) {
         if (t == 90) jkp_files_command("die", "");
+        if (t == 95 && player && !(player->flags & SITH_TF_DEAD)) {
+            jkp_log("TOUR PROBLEM the player lives on");
+            s_problems++;
+        }
         if (t == 200 || t == 202) jkp_keys[KEY_FIRE] = t == 200;
         if (t == 204) {
             if (player && (player->flags & SITH_TF_DEAD)) {

@@ -8,7 +8,7 @@ Same form as PATCHES and HEADER_AFTER there, which these are added to.
 HEADER_AFTER = {
     "jk.c", "Win95/stdGob.c", "Main/jkRes.c", "General/stdFileUtil.c", "stdPlatform.c",
     "Dss/sithGamesave.c", "General/stdConffile.c", "General/stdHashtbl.c", "General/stdString.c", "Main/jkControl.c",
-    "World/jkPlayer.c",
+    "World/jkPlayer.c", "Gui/jkGUISaveLoad.c",
 }
 
 PATCHES = {
@@ -176,6 +176,11 @@ PATCHES = {
          "            return 0;\n        }\n"
          "        if (!__strcmpi(stdFnames_FindMedName(sithGamesave_aCurFilename), \"quicksave.jks\"))\n"
          "            sithConsole_PrintWString(jkStrings_GetUniStringWithFallback(\"GUI_SLGAMEQUICKSAVED\"));\n"),
+    ],
+    "Gui/jkGUISaveLoad.c": [
+        # Only the header, and only of a saved game that is complete.
+        ('                v2 = pLowLevelHS->fileOpen(path, "rb"); // Added: pHS -> pLowLevelHS\n',
+         "                v2 = jkp_open_save_header(path);\n"),
     ],
     "Main/jkControl.c": [
         # Said when it is true: sithGamesave_Process.
