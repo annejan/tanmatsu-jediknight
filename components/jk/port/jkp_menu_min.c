@@ -30,6 +30,8 @@ void jkp_menu_key(int dik, bool down) {
         case DIK_RIGHT: if (menu) jkGuiRend_FocusElementDir(menu, FOCUS_RIGHT); break;
         case DIK_UP: if (menu) jkGuiRend_FocusElementDir(menu, FOCUS_UP); break;
         case DIK_DOWN: if (menu) jkGuiRend_FocusElementDir(menu, FOCUS_DOWN); break;
+        case DIK_SPACE:
+            if (menu && menu->focusedElement && menu->focusedElement->type == ELEMENT_TEXTBOX) break; // a character
         case DIK_RETURN:
             if (!menu) message(WM_CHAR, VK_ESCAPE, 0); // a film
             else if (e && e->type != ELEMENT_TEXTBOX) jkGuiRend_InvokeClicked(e, menu, e->rect.x + 1, e->rect.y + 1, 0);

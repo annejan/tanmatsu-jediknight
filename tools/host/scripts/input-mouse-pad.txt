@@ -1,0 +1,76 @@
+# A USB mouse and a controller.
+at 1 look 0
+at 5 player start
+at 6 mouse 100 0
+at 8 player right
+at 9 mouse -100 -100
+at 11 player up
+expect -18 < right.yaw - start.yaw < -17 and abs(up.yaw - start.yaw) < 0.1 and 17 < up.pitch < 18
+at 62 mouse 0 100
+at 64 tap mouse1
+at 70 player shot
+expect shot.energy == start.energy - 1 and abs(shot.pitch) < 0.1
+at 85 wheel -1
+at 118 player wheel
+expect wheel.weapon == 1
+at 125 wheel 1
+at 155 player wheelup
+expect wheelup.weapon == 2
+at 156 tap mouse3
+at 161 player jumped
+expect jumped.z > shot.z + 0.05
+# The left stick walks and steps aside, the right one turns and looks.
+at 180 axis ly -32767
+at 200 axis ly 0
+at 205 player walked
+expect walked.y > shot.y + 0.3
+at 206 axis lx -32767
+at 216 axis lx 0
+at 221 player aside
+expect aside.x < walked.x - 0.1
+at 222 axis rx 32767
+at 232 axis rx 0
+at 234 player turned
+at 235 axis rx 12000
+at 245 axis rx 0
+at 247 player little
+expect 30 < aside.yaw - turned.yaw < 90 and 1 < turned.yaw - little.yaw < 15
+# A stick that does not come back to the middle.
+at 248 axis rx 5000
+at 249 axis lx -5000
+at 260 player drift
+expect drift.yaw == little.yaw and abs(drift.x - little.x) < 0.02
+at 261 axis ry -32767
+at 271 axis ry 0
+at 273 player sky
+expect sky.pitch > 10
+at 274 tap padl3
+at 290 player centre
+expect abs(centre.pitch) < 1
+at 291 down padrt
+at 294 up padrt
+at 296 player padshot
+expect padshot.energy == centre.energy - 1
+at 320 tap pada
+at 325 player padjump
+expect padjump.z > centre.z + 0.05
+at 350 down padb
+at 360 player low
+at 361 up padb
+expect low.crouch == 1
+at 370 tap padlb
+at 400 player fists
+expect fists.weapon == 1
+at 410 tap padrb
+at 440 player pistol
+expect pistol.weapon == 2
+at 441 tap padback
+at 444 player map
+at 445 tap padback
+expect map.map == 1
+at 450 tap padstart
+at 454 player menu
+at 455 tap padb
+at 459 player play
+expect menu.where == "menu" and play.where == "play"
+at 460 quit
