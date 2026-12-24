@@ -253,6 +253,9 @@ void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, co
 
 static jkp_data_t games[2];
 
+#ifdef JKP_RELEASE
+static char* read_script(void) { return NULL; } // test scripts are not for players
+#else
 static char* read_script(void) {
     FILE* f = fopen(jkp_app_file("autorun.txt"), "rb");
     if (f == NULL) return NULL;
@@ -268,6 +271,7 @@ static char* read_script(void) {
     unattended = true;
     return text;
 }
+#endif
 
 // The game of a test script's "set game", the only one there is, or the player's choice.
 static int choose_game(const char* script) {

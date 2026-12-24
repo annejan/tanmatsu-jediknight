@@ -18,7 +18,7 @@
   even (widening)", then "could be nice to PPA widen as an option". On the result: "yes .. looks great", "perfect", "wow this
   is all awesome".
 - 2026-12-25, asked whether to prepare the release and put the source in a public GitHub repository as with Dark Forces, with
-  the engine's licence explained: "yes prepare". The pull request to the app repository waits until they have played more.
+  the engine's licence explained: "yes prepare". And: "played gerat with controller". The pull request to the app repository waits until they have played more.
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
@@ -701,7 +701,7 @@ cog, say, seen, bins, view, count.
 | In halls of many small rooms the search for what is in view did not end: 183,652 openings for one picture in s1l4, 112,899 in s5l4 | `jkp_seen.c` |
 | Saved games of up to 797 KB did not fit the 704 KB buffer | `jkp_files.c`: 896 KB in MotS |
 
-**Colours in Jedi Knight.** The same fault is in Jedi Knight: no red flash when hit, no green picture with the infrared goggles. It was left as
+**Colours in Jedi Knight.** Done in both games since f031bc7; before: the same fault is in Jedi Knight: no red flash when hit, no green picture with the infrared goggles. It was left as
 it is, because the human knows and likes the game as it is. To have it there too: take `!jkp_config.mots ||` out of `affected()`. A decision for the human.
 
 **What is in view** (`jkp_seen.c`). The engine enters a room again for every way that leads to it. The third walk from a room cannot change anything

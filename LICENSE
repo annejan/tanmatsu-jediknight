@@ -1,0 +1,68 @@
+Star Wars Jedi Knight: Dark Forces II (OpenJKDF2) for Tanmatsu
+==============================================================
+
+This app is built from OpenJKDF2
+(https://github.com/shinyquagsire23/OpenJKDF2), a reimplementation of the
+engine of Jedi Knight: Dark Forces II (LucasArts, 1997) and of its expansion
+Mysteries of the Sith (1998). Its authors made it function by function after
+the original program. It needs the data of the original games, which is not
+part of this app. The parts have these licences. LICENSES/ has every licence
+text; REUSE.toml and the SPDX header of each source file say which file is
+under which.
+
+Some files of the port are under the GNU General Public License, version 2 or
+later, so the app as a whole may be passed on under the terms of that licence.
+Because Apache 2.0 libraries are linked in, that means version 3 of it. Each
+part keeps its own licence.
+
+1. OpenJKDF2 (components/jk/OpenJKDF2, a git submodule, commit 11bc28af) is
+   copyright (C) OpenJKDF2 contributors, under its own short licence:
+   permission to use, copy, modify and distribute without fee
+   (LICENSES/LicenseRef-OpenJKDF2.txt, which also names the rights of
+   Lucasfilm Ltd. in the game). The build changes a copy of it:
+   components/jk/patch_*.py have every change. With it come:
+   - fcaseopen, copyright (c) 2009 Keith Bauer, under the MIT licence.
+   - fixed.h, copyright (c) 2015 Evan Teran, under the MIT licence.
+   - wprintf.c, copyright (c) 2014-2019 Marco Paland, PALANDesign Hannover,
+     under the MIT licence.
+   - crc32.c, COPYRIGHT (C) 1986 Gary S. Brown: "You may use this program, or
+     code or tables extracted from it, as desired without restriction."
+   - parts that Berkeley yacc and flex made.
+   Its libraries for films (libsmacker, libsmusher) are not in the app.
+
+2. The decoder for the films of Mysteries of the Sith
+   (components/jk/port/jkp_san.c) is copyright (c) 2022 Max Thomas
+   (libsmusher) and (c) 2026 Anne Jan Brouwer, under the MIT licence.
+   stb_vorbis (components/jk/port/stb_vorbis.c), copyright (c) 2017 Sean
+   Barrett, decodes the music: under the MIT licence, or in the public domain.
+
+3. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026
+   Anne Jan Brouwer. Its USB input part (tpk_badge_hid) is also copyright
+   (c) 2024-2025 chegewara, 2025 Badge.Team and 2022-2025 Espressif Systems
+   (Shanghai) CO LTD. The SPDX header of each of its files gives the
+   licence: MIT, BSD-2-Clause, or Unlicense OR CC0-1.0.
+
+4. The Tanmatsu port (main, components/jk, the build files and tools) is
+   copyright (c) 2026 Anne Jan Brouwer. The SPDX header of each file gives
+   its licence: GPL-2.0-or-later, MIT or CC0-1.0.
+
+5. The app binary also has these libraries in it. They are not in this
+   repository: the build gets them from ESP-IDF and from the component
+   registry (dependencies.lock has the versions).
+   - ESP-IDF v6.0.2 and the Espressif components for USB and the display
+     panel: copyright (c) Espressif Systems (Shanghai) CO LTD, under the
+     Apache License, version 2.0. ESP-IDF has parts by others, under their
+     own licences: see "Copyrights and Licenses" in its documentation.
+   - badge-bsp: copyright (c) 2025 Nicolai Electronics and (c) 2024
+     Orange-Murker, under the MIT licence.
+   - es8156, mipi_dsi_abstraction and tanmatsu_coprocessor: copyright (c)
+     2025 Nicolai Electronics, under the MIT licence.
+   - hid-host: copyright (c) 2026 Anne Jan Brouwer, under the MIT licence.
+   - pax-gfx: copyright (c) 2021-2026 Julian Scheffers, under the MIT
+     licence.
+   - bmi270: copyright (c) 2025 Nicolai Electronics and (c) 2023 Bosch
+     Sensortec GmbH, under the BSD 3-Clause licence.
+
+Star Wars, Jedi Knight and Dark Forces are trademarks of Lucasfilm Ltd. This
+port is not made, endorsed or supported by Lucasfilm, Disney or the OpenJKDF2
+contributors.
