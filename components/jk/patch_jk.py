@@ -289,6 +289,18 @@ PATCHES = {
         ("        sithRender_BuildVisibleSectorList(sithCamera_g_pCurCamera->sector, rdCamera_g_pCurCamera->pClipFrustum, 0.0, 0);\n",
          None, None),
         ("sithRender_numSpritesToDraw < 8 )", "sithRender_numSpritesToDraw < 64 )"),
+        # The walk through the rooms in view: not a third time from the same room (port/jkp_seen.c).
+        ("    // Added: noclip\n    if (sithPlayer_bNoClippingRend) return;\n    \n    v45 = pSector->clipVisited;\n",
+         "    // Added: noclip\n    if (sithPlayer_bNoClippingRend) return;\n    if (jkp_seen_known(pSector, pFrustrum, depth)) return;\n"
+         "    v45 = pSector->clipVisited;\n"),
+        ("        if (adjoinIter->sector->clipVisited)\n#endif\n        {\n            continue;\n        }\n\n"
+         "        // Added\n        if (++sithRender_adjoinSafeguard >= 0x100000) {\n            stdPlatform_Printf(\"Hit safeguard...\\n\");\n"
+         "            break;\n        }\n\n        adjoinSurface = adjoinIter->surface;\n\n        adjoinMat",
+         "        if (adjoinIter->sector->clipVisited)\n#endif\n        {\n            jkp_seen_stopped(adjoinIter, depth);\n            continue;\n"
+         "        }\n\n        // Added\n        if (++sithRender_adjoinSafeguard >= 0x100000) {\n"
+         "            stdPlatform_Printf(\"Hit safeguard...\\n\");\n            break;\n        }\n\n"
+         "        adjoinSurface = adjoinIter->surface;\n\n        adjoinMat"),
+        ("    pSector->clipVisited = v45;\n}\n", "    pSector->clipVisited = v45;\n    jkp_seen_done(pSector, pFrustrum, depth);\n}\n"),
     ],
     "Raster/rdCache.c": [
         # For the hardware path, which is not used.

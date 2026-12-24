@@ -16,6 +16,8 @@
 //     at 50 still 1           the enemies stand still (0: they move)
 //     at 50 cog s1l3_cameraviewswitch.cog 1 0  the player does this (1: uses it, 14: touches it, 0: only a line; SITH_MESSAGE)
 //                             to the first (0) surface or thing of the level's first cog with this script
+//     at 50 room 3 40         the player goes to the fourth (they count from 0) of 40 rooms, spread over the level
+//     at 50 seen NAME         a line with the rooms in view; seen 0, seen 1: without and with the short way (jkp_seen.c)
 //     at 50 say COG_61104     a message, from the game's own texts
 //     at 60 bins NAME         a line with the bins that are not empty
 //     at 60 view NAME         a line with the camera, the colours and the player's rooms and flags
@@ -123,6 +125,27 @@ static void swim(SithThing* player) {
     jkp_log("SWIM: no water in this level");
 }
 
+// The rooms that a player fits in, spread over the level: to look for the slowest places.
+static void room(SithThing* player, int number, int of) {
+    SithWorld* world = sithWorld_g_pCurrentWorld;
+    int        fit   = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        int seen = 0;
+        for (int i = 0; i < world->numSectors; i++) {
+            SithSector* sector = &world->aSectors[i];
+            rdVector3   middle = sector->center;
+            if (sector->radius < 0.3f || sithSector_FindSectorAtPos(world, &middle) != sector) continue;
+            if (pass && seen == (int)((long long)fit * number / (of > 0 ? of : 1))) {
+                put_player(player, &middle, sector);
+                jkp_log("ROOM %d: sector %d, %d of %d", number, i, seen, fit);
+                return;
+            }
+            seen++;
+        }
+        fit = seen;
+    }
+}
+
 static void bins(SithThing* player, const char* label) {
     char line[900];
     int  at = 0;
@@ -196,7 +219,7 @@ static void say(const char* name) {
 }
 
 bool jkp_play_command(const char* command, const char* arg) {
-    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target", "say", "cog"};
+    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target", "say", "cog", "room", "seen"};
     size_t                   n       = 0;
     while (n < sizeof(names) / sizeof(names[0]) && strcmp(command, names[n])) n++;
     if (n == sizeof(names) / sizeof(names[0])) return false;
@@ -225,6 +248,11 @@ bool jkp_play_command(const char* command, const char* arg) {
     case 7: bins(player, first); break;
     case 8: view(player, first); break;
     case 9: count(first, second); break;
+    case 15:
+        if (first[1] || (first[0] != '0' && first[0] != '1')) jkp_seen_report(first);
+        else jkp_seen_on = bin;
+        break;
+    case 14: room(player, bin, value); break;
     case 13: act(player, first, second[0] ? atoi(second) : SITH_MESSAGE_ACTIVATE, link); break;
     case 12: say(first); break;
     case 11: target(player, first); break;

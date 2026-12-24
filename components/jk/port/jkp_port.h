@@ -98,6 +98,16 @@ void jkp_menu_opened(struct jkGuiMenu* menu); // chooses the first focus
 void jkp_menu_forget(void);                  // the game goes on: the next menu starts at its first item
 void jkp_message_box(const uint16_t* text, const uint16_t* caption);
 const char* jkp_item_name(int type);
+// jkp_seen.c: what is in view, with fewer walks from room to room.
+struct SithSector;
+struct SithSurfaceAdjoin;
+struct rdClipFrustum;
+extern int jkp_seen_on;       // 0, 1; -1: only in Mysteries of the Sith
+extern int jkp_seen_left_out; // walks, in this picture
+bool jkp_seen_known(struct SithSector* sector, const struct rdClipFrustum* frame, int depth);
+void jkp_seen_stopped(const struct SithSurfaceAdjoin* opening, int depth);
+void jkp_seen_done(struct SithSector* sector, const struct rdClipFrustum* frame, int depth);
+
 const uint16_t* jkp_message_break(const uint16_t* text, uint16_t line[128]); // jkp_message.c
 void jkp_film_missing(const char* path);
 void jkp_engine_error(const char* text) __attribute__((noreturn));
