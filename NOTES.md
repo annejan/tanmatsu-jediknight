@@ -14,7 +14,13 @@
 - Data: GOG Jedi Knight 1.01, from the human's own installer: `Episode/*.GOB`, `Resource/*.gob`. Never in the repository.
 
 ## The badge
+- 2026-12-24: the human put the card in the PC. On it now, complete and compared: `/sd/jediknight` (episode, resource with
+  VIDEO, MUSIC; 729 MB) and `/sd/jediknight-mots` (Mysteries of the Sith, the same layout; 410 MB). No multiplayer files.
 - Shared through the tanmatsu MCP server. Own folders: `/sd/jediknight`, `/sd/apps/com.annejan.jediknight`.
+
+## After the main game works
+- Mysteries of the Sith (the human has the GOG installer): the engine's `Main_bMotsCompat`, data in `/sd/jediknight-mots`,
+  films in SAN format, a choice at the start. Memory and speed of its levels not known.
 
 ## Open for the human
 - The engine is a function-by-function reconstruction of JK.EXE, under a licence of its own that allows free use. A
