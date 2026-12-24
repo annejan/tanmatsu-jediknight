@@ -64,6 +64,14 @@ bool jkp_is_loose(const char* path, const char* mode) {
     return false;
 }
 
+void jkp_error_dialog(const uint16_t* text) {
+    char line[128];
+    int  i = 0;
+    for (; text && text[i] && i < 127; i++) line[i] = text[i] < 128 ? (char)text[i] : '?';
+    line[i] = 0;
+    if (jkp_config.script) jkp_fatal(line);
+}
+
 void jkp_opened(const char* name) {
     if (jkp_config.trace) jkp_log("OPEN %s", name);
 }

@@ -39,6 +39,7 @@ extern int          jkp_autosave;
 uint32_t jkp_time_ms(void);
 size_t   jkp_path(char* out, size_t size, const char* path);
 bool     jkp_is_loose(const char* path, const char* mode);
+void     jkp_error_dialog(const uint16_t* text); // with a script: the end
 void     jkp_opened(const char* name);
 void     jkp_video_size(uint32_t* width, uint32_t* height);
 

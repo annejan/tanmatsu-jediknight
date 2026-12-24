@@ -136,6 +136,11 @@ PATCHES = {
     "Win95/Windows.c": [
         ('    jk_printf("FATAL ERROR: %s\\n", tmp);\n    while(1);\n', '    jkp_fatal(tmp);\n', None),
     ],
+    "Gui/jkGUIDialog.c": [
+        # Nobody can press OK in a test.
+        ("    jkGuiDialog_Ok_buttons[0].wstr = stringA;\n    jkGuiDialog_Ok_buttons[1].wstr = stringB;\n",
+         "    jkp_error_dialog(stringB);\n    jkGuiDialog_Ok_buttons[0].wstr = stringA;\n    jkGuiDialog_Ok_buttons[1].wstr = stringB;\n", None),
+    ],
     "Win95/Video.c": [
         # One picture for the world, the weapon and the status displays.
         ("tVBuffer* Video_swEnsureWorldBuffer(void)\n{\n", "tVBuffer* Video_swEnsureWorldBuffer(void)\n{\n    return NULL;\n"),
@@ -185,6 +190,7 @@ PATCHES = {
 
 # Files that need the port's header.
 HEADER_AFTER = {
+    "Gui/jkGUIDialog.c",
     "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }

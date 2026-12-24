@@ -1,0 +1,26 @@
+set level 03katarn.jkl
+set size 320x200
+set step 33
+every 10
+at 1 look 0
+at 10 shot 03-0
+at 11 look 45
+at 20 shot 03-1
+at 21 look 90
+at 30 shot 03-2
+at 31 look 135
+at 40 shot 03-3
+at 41 look 180
+at 50 shot 03-4
+at 51 look 225
+at 60 shot 03-5
+at 61 look 270
+at 70 shot 03-6
+at 71 look 315
+at 80 shot 03-7
+at 81 look 0
+at 81 down up
+at 101 up up
+at 101 down left
+at 121 up left
+at 121 quit
