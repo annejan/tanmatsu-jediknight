@@ -30,7 +30,7 @@
 #include "jkp_internal.h"
 
 jkp_config_t   jkp_config;
-int            jkp_autosave;
+int            jkp_autosave = 1;
 int            jkp_raster = 1;
 jkp_counters_t jkp_counters;
 
@@ -200,6 +200,13 @@ int jkp_engine_run(const jkp_config_t* config) {
 
     int64_t begin = jkp_clock_us();
     s_since       = begin;
+    const char* missing = jkp_data_missing();
+    if (missing) {
+        static char text[160];
+        snprintf(text, sizeof(text), "The game file %s is missing.\n\nCopy it to the folder %s on the SD card.", missing, config->folder);
+        jkp_fatal(text);
+    }
+    jkp_files_start();
     OpenJKDF2_Globals_Reset();
     jkGuiTitle_bSkipLoadingWait    = 1;
     openjkdf2_bIsLowMemoryPlatform = 1;
@@ -208,6 +215,7 @@ int jkp_engine_run(const jkp_config_t* config) {
     if (!Main_Startup(command)) jkp_fatal("Main_Startup failed");
     if (jkSmack_nextGuiState != JK_GAMEMODE_GAMEPLAY) jkp_fatal("the level did not start");
     jkp_log("START engine %d ms", (int)((jkp_clock_us() - begin) / 1000));
+    jkp_file_report("start");
 
     sithInventory_g_bInitInventory = 1; // as the menu's "new game" does
     rdroid_bSoftwareRenderer       = 1;
@@ -230,10 +238,13 @@ int jkp_engine_run(const jkp_config_t* config) {
         int took = (int)(jkp_clock_us() - before);
         if (frame == 0) {
             jkp_log("LEVEL %s in %d ms, state %d", config->level, took / 1000, jkSmack_currentGuiState);
+            jkp_file_report("level");
             report(1);
         } else if (took > s_worst_us) s_worst_us = took;
         script(frame, true);
+        jkp_settings_turn();
         if (s_every && frame && frame % s_every == 0) report(frame + 1);
     }
+    jkp_settings_write();
     return 0;
 }

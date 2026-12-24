@@ -102,23 +102,8 @@ PATCHES = {
          "            if ( v12 )\n            {\n                v13 = resIdx;"),
     ],
     "Win95/stdGob.c": [
-        # Read a file of the archive whole, with one seek and one read.
-        ("    result->bUsed = 1;\n    result->parent = pGob;\n    result->entry = entry;\n    result->offset = 0;\n"
-         "    // Added: Opening another file in this GOB makes the shared handle's position\n"
-         "    // ambiguous: invalidate the seek-skip cache so the next read re-seeks.\n"
-         "    pGob->pCurHandle = 0;\n    return result;\n}\n\nvoid stdGob_FileClose",
-         "    result->bUsed = 1;\n    result->parent = pGob;\n    result->entry = entry;\n    result->offset = 0;\n"
-         "    pGob->pCurHandle = 0;\n    jkp_opened(stdGob_fpath);\n"
-         "    if (entry->fileSize > 0 && entry->fileSize <= JKP_WHOLE_FILE_MAX)\n    {\n"
-         "        void* pWhole = malloc(entry->fileSize);\n"
-         "        if (pWhole)\n        {\n"
-         "            pGobHS->fseek(pGob->hGobFile, entry->fileOffset, 0);\n"
-         "            if (pGobHS->fileRead(pGob->hGobFile, pWhole, entry->fileSize) == entry->fileSize)\n            {\n"
-         "                result->bIsMemoryMapped = 1;\n"
-         "                result->pMemory = (intptr_t)pWhole;\n"
-         "                result->memorySz = entry->fileSize;\n            }\n"
-         "            else free(pWhole);\n        }\n    }\n"
-         "    return result;\n}\n\nvoid stdGob_FileClose"),
+        ("    pGob->pCurHandle = 0;\n    return result;\n}\n\nvoid stdGob_FileClose",
+         "    pGob->pCurHandle = 0;\n    jkp_opened(stdGob_fpath);\n    return result;\n}\n\nvoid stdGob_FileClose"),
         ("        size_t to_read = size;\n        if (pGobFileHandle->offset >= pGobFileHandle->memorySz) {",
          "        if (pGobFileHandle->entry && size > 1) {\n"
          "            const char* pFrom = (const char*)pGobFileHandle->pMemory + pGobFileHandle->offset;\n"
@@ -210,6 +195,14 @@ HEADER_AFTER = {
     "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }
+
+# Each part of the port has its own changes in a file beside this one.
+sys.dont_write_bytecode = True
+for part in ("patch_files",):
+    part = __import__(part)
+    HEADER_AFTER |= part.HEADER_AFTER
+    for rel, patches in part.PATCHES.items():
+        PATCHES.setdefault(rel, []).extend(patches)
 
 
 def patched(rel, text):

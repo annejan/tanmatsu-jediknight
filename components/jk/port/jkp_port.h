@@ -43,9 +43,6 @@ void     jkp_error_dialog(const uint16_t* text); // with a script: the end
 void     jkp_opened(const char* name);
 void     jkp_video_size(uint32_t* width, uint32_t* height);
 
-// Files of an archive up to this size are read at once.
-#define JKP_WHOLE_FILE_MAX (4 * 1024 * 1024)
-
 extern int jkp_raster; // 1: port/jkp_ngon.h, 0: upstream's polygons
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
@@ -72,6 +69,33 @@ extern jkp_counters_t jkp_counters;
 #else
 #define JKP_COUNT(what, n) ((void)0)
 #endif
+
+// --- Files, settings, saved games (jkp_files.c, jkp_json.c, jkp_parse.c) ---
+struct HostServices;
+typedef enum { JKP_SAVE_GOOD, JKP_SAVE_MISSING, JKP_SAVE_DAMAGED } jkp_save_state_t;
+
+void             jkp_files_start(void);                      // once, before the engine
+const char*      jkp_data_missing(void);                     // the first of the game's archives that is not there, or NULL
+void             jkp_file_report(const char* what);          // what was read since the last report, in the log
+bool             jkp_write_ok(void);                         // did the last written file reach the card?
+jkp_save_state_t jkp_save_check(const char* path);           // reads the whole file
+intptr_t         jkp_open_save_header(const char* path);     // like fileOpen, but only the header is there
+void             jkp_settings_turn(void);                    // each picture and menu turn: writes changed settings
+void             jkp_settings_write(void);                   // now: before the end
+void             jkp_settings_forget(const char* folder);    // a player who is deleted
+
+// For the patched engine files.
+void        jkp_file_services(struct HostServices* services);
+void        jkp_file_damaged(const char* path, const char* what) __attribute__((noreturn));
+void        jkp_archive_entry(intptr_t file, uint32_t offset, int32_t size, char* name, size_t room);
+bool        jkp_archive_holds(intptr_t file, uint32_t offset, uint32_t count, uint32_t size);
+void*       jkp_archive_whole(intptr_t file, uint32_t position, uint32_t size, void** base);
+void*       jkp_text_handle(intptr_t file);
+const char* jkp_text_here(void* handle, size_t* left);
+void        jkp_text_skip(void* handle, size_t bytes);
+size_t      jkp_text_line(void* handle, char* out, size_t room, int* lines);
+int         jkp_split(char* line, char** args, int most);
+void        jkp_lower(char* text);
 
 #ifdef __cplusplus
 }
