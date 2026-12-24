@@ -42,6 +42,7 @@ static struct {
     uint32_t   last_ms;     // when the last one came
     int64_t    heard;       // frames of sound, up to `out_seen`
     uint32_t   out_seen;
+    bool       no_clock;    // the mixer takes nothing: a codec that did not start
     int        not_shown;   // pictures in a row
     int        shown, late;
     int64_t    decode_us, worst_us;
@@ -162,13 +163,19 @@ int jkCutscene_sub_421410() {
 static bool due(const jkp_smk_info_t* info) {
     if (s_film.next == 0) return true;
     const uint32_t wall = jkp_time_ms() - s_film.last_ms;
-    if (!info->rate || !jkp_film_stream.ring) return wall * 1000 >= info->us;
+    if (!info->rate || !jkp_film_stream.ring || s_film.no_clock) return wall * 1000 >= info->us;
     const uint32_t out = __atomic_load_n(&jkp_film_stream.out, __ATOMIC_ACQUIRE);
     s_film.heard += out - s_film.out_seen;
     s_film.out_seen = out;
     if (s_film.heard * 1000000 / info->rate >= (int64_t)s_film.next * info->us) return true;
-    // No sound left, and it is not late: the film has a silent part.
-    return jkp_stream_left(&jkp_film_stream) < 2 && wall * 1000 >= info->us;
+    if (wall * 1000 < info->us) return false;
+    if (jkp_stream_left(&jkp_film_stream) < 2) {
+        // No sound left, and it is not late: the film has a silent part. It
+        // counts as heard, or the picture would wait for the sound after it.
+        s_film.heard = (int64_t)s_film.next * info->us * info->rate / 1000000;
+        return true;
+    }
+    return s_film.no_clock = wall > 500 + info->us / 1000;
 }
 
 // One turn of the film. True: it is over.

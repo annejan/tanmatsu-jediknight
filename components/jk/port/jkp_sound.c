@@ -73,12 +73,9 @@ bool jkp_sound_work(void) {
     if (drop) s_first = s->next;
     if (!s_first) s_last = NULL;
     jkp_audio_unlock();
-    if (!s) {
-        // Closed when idle: an open file keeps 4 KB of internal RAM.
-        if (s_file >= 0) close(s_file);
-        s_file = -1;
-        return false;
-    }
+    // The archive stays open: it costs 0.8 KB of PSRAM, and to open it again for
+    // each sound costs the card a walk through its 58 MB of clusters.
+    if (!s) return false;
     if (drop) {
         sample_free(s);
         return true;
@@ -95,8 +92,12 @@ bool jkp_sound_work(void) {
     int            got = -1;
     if (s_file >= 0 && lseek(s_file, s->from + s->done, SEEK_SET) >= 0) got = read(s_file, s->memory + s->done, now);
     if (got < (int)now) {
-        // Bad card: silence, not a sound that never ends.
-        if (got < 0) got = 0;
+        // Bad card: silence, not a sound that never ends. The next piece opens the file again.
+        if (got < 0) {
+            if (s_file >= 0) close(s_file);
+            s_file = -1;
+            got    = 0;
+        }
         memset(s->memory + s->done + got, 0, now - got);
     }
     // The voices in the archive start at odd places: one byte down.
@@ -189,7 +190,8 @@ static struct jkp_sound* sound_new(sample_t* sample) {
 }
 
 int stdSound_Startup() {
-    jkGuiSound_b3DSound = 0; // the engine's own distance and pan
+    jkGuiSound_b3DSound   = 0; // the engine's own distance and pan
+    jkGuiSound_b3DSound_3 = 0; // and no choice of it in the menu
     return jkp_audio_start();
 }
 void stdSound_Shutdown() {}
@@ -262,9 +264,9 @@ void stdSound_BufferRelease(stdSound_buffer_t* sound) {
     jkp_voice_stop(&sound->voice);
     const bool last = --s->users == 0;
     const bool mine = last && !s->reading;
-    if (last && s->reading) s->dropped = true; // the worker frees it
-    jkp_audio_unlock();
     if (last) s_stats.bytes -= s->size;
+    if (last && s->reading) s->dropped = true; // the worker frees it: not ours after the unlock
+    jkp_audio_unlock();
     if (mine) sample_free(s);
     sound->sample = NULL;
     sound->next   = s_free;

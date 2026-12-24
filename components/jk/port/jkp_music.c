@@ -96,7 +96,6 @@ static struct {
     bool gog, mots;
 } s_want;
 static bool  s_playing;  // until the last track was heard, or for ever without files
-static float s_volume = 1.0f;
 
 // --- The worker ---
 
@@ -222,7 +221,6 @@ bool jkp_music_work(void) {
     if (!s->on && jkp_stream_left(s) >= 8192) {
         // Only for the request that this is: the game may have stopped it by now.
         jkp_audio_lock();
-        s->volume = s_volume;
         if (s_want.request == request) s->on = true;
         jkp_audio_unlock();
     }
@@ -268,6 +266,6 @@ int stdMci_Play(uint8_t from, uint8_t to) {
 void stdMci_Stop() {
     if (s_want.from) ask(0, 0, false);
 }
-void stdMci_SetVolume(flex_t volume) { jkp_music_stream.volume = s_volume = volume; }
+void stdMci_SetVolume(flex_t volume) { jkp_music_stream.volume = volume; }
 int  stdMci_CheckStatus() { return s_playing; }
 flex_d_t stdMci_GetTrackLength(int track) { return 0; }
