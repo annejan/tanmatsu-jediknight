@@ -273,6 +273,7 @@ int jkp_split(char* line, char** args, int most) {
                 *p    = 0;
                 value = p + 1;
             }
+        if (p - value > 100) value[100] = 0; // a damaged file: the engine puts names in 128 bytes
         args[2 * n]     = key;
         args[2 * n + 1] = value;
         if (*p) *p++ = 0;

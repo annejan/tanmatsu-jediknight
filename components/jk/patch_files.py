@@ -167,6 +167,45 @@ PATCHES = {
          "                for (int i = 0; i < jkPlayer_setNumCutscenes; i++)\n                {\n                    if ( !stdConffile_ReadArgs() )\n"),
     ],
     # --- Saved games ---
+    "Engine/sithCamera.c": [
+        # The joints are set when the thing is drawn: they are empty in the first picture of a level or after a load.
+        ("            if ( focusThing->moveType == SITH_MT_PATH && focusThing->renderData.paJointMatrices)\n",
+         "            if ( focusThing->moveType == SITH_MT_PATH && focusThing->renderData.paJointMatrices\n"
+         "                && rdVector_Dot3(&focusThing->renderData.paJointMatrices->lvec, &focusThing->renderData.paJointMatrices->lvec) > 0.5f )\n"),
+    ],
+    "World/sithWorld.c": [
+        # A damaged level without things: "Could not load level!".
+        ("            sithPlayer_PlacePlayers(pWorld);\n", "            if (!pWorld->aThings) return 0;\n            sithPlayer_PlacePlayers(pWorld);\n"),
+    ],
+    "Main/jkEpisode.c": [
+        # The rest of a long line; a damaged file may end before the line does.
+        ("pHS->fileGets(v17, v31, 64);", "if ( !pHS->fileGets(v17, v31, 64) ) _strcpy(v31, \"\\n\");"),
+        ("pHS->fileGets(v17, v32, 64);", "if ( !pHS->fileGets(v17, v32, 64) ) _strcpy(v32, \"\\n\");"),
+        ("pHS->fileGets(v2, sType, 64);", "if ( !pHS->fileGets(v2, sType, 64) ) _strcpy(sType, \"\\n\");", None),
+        ("pHS->fileGets(v2, v31, 64);", "if ( !pHS->fileGets(v2, v31, 64) ) _strcpy(v31, \"\\n\");"),
+        ("pHS->fileGets(v2, sFile, 64);", "if ( !pHS->fileGets(v2, sFile, 64) ) _strcpy(sFile, \"\\n\");"),
+    ],
+    "Main/sithMain.c": [
+        # Before the save, which can fail on a full card: a death must not lead back to the level before.
+        ("        if (jkp_autosave) sithGamesave_Save(v5, 1, 0, 0);\n",
+         "        if (jkp_autosave) stdString_SafeStrCopy(sithGamesave_autosave_fname, v5, 128);\n"
+         "        if (jkp_autosave) sithGamesave_Save(v5, 1, 0, 0);\n"),
+    ],
+    "Devices/sithSoundMixer.c": [
+        # A looping sound without a place has no distances: they went into the saved game as its volume and place.
+        # One in the middle of a fade is saved as it will be: the file has no room for where the fade goes, and it ended silent.
+        ("            if (pSound)\n            {\n                if (iter->flags & SITHSOUNDFLAG_LOOP)\n"
+         "                    sithDSSThing_PlaySound(\n",
+         "            if (pSound)\n            {\n"
+         "                int placed = iter->flags & (SITHSOUNDFLAG_FOLLOWSTHING | SITHSOUNDFLAG_ABSOLUTE);\n"
+         "                int fades = (iter->flags & (SITHSOUNDFLAG_FADE_IN | SITHSOUNDFLAG_FADE_OUT)) && iter->volume > 0.0f;\n"
+         "                if (iter->flags & SITHSOUNDFLAG_LOOP)\n"
+         "                    sithDSSThing_PlaySound(\n"),
+        ("                        iter->anonymous_5,\n                        iter->maxPosition,\n                        iter->flags,\n",
+         "                        placed ? iter->anonymous_5 : fades ? iter->volume : iter->vol_2,\n"
+         "                        iter->maxPosition,\n"
+         "                        fades ? iter->flags & ~(SITHSOUNDFLAG_FADE_IN | SITHSOUNDFLAG_FADE_OUT) : iter->flags,\n"),
+    ],
     "engine_config.h": [
         # The game's own number. The sixth level has more than 128, and a saved game of it did not load.
         ("#define SITHAI_MAX_ACTORS (128)", "#define SITHAI_MAX_ACTORS (256)"),

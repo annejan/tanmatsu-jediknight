@@ -578,8 +578,13 @@ void jkp_player_chosen(const uint16_t* name) {
 
 void jkp_default_save(uint16_t* name, int size, int saves) {
     char text[24];
-    snprintf(text, sizeof(text), "Save %d", saves + 1);
-    put_text(name, size, text);
+    // The first number from there that no saved game has: some may have been deleted.
+    for (int n = saves + 1, i = -1; i < saves; n++) {
+        snprintf(text, sizeof(text), "Save %d", n);
+        put_text(name, size, text);
+        for (i = 0; i < saves && __wcscmp(jkGuiRend_GetString(&jkGuiSaveLoad_DarrayEntries, i), name); i++) {
+        }
+    }
 }
 
 // The status display writes an item's name when it is chosen, but the engine
