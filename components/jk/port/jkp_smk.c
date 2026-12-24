@@ -8,8 +8,6 @@
 // look in a table. The format is from the MultimediaWiki's description.
 //
 // All memory is PSRAM (jkp_big_alloc). No size from the file is trusted.
-#include "jkp_smk.h"
-
 #include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
@@ -17,41 +15,10 @@
 
 #include "jkp_audio.h"
 #include "jkp_port.h"
+#include "jkp_reel.h"
 
-// --- The file: whole blocks of the card, in memory that the card can write to ---
-
-#define BLOCK 4096
-#define READ  (64 * 1024)
-
-typedef struct {
-    int      file;
-    uint8_t* memory;
-    size_t   size;        // of memory
-    size_t   from, to;    // bytes that are there and not used yet
-} reader_t;
-
-// The next `want` bytes in one piece.
-static uint8_t* take(reader_t* r, size_t want) {
-    if (want > r->size) return NULL;
-    if (r->to - r->from < want) {
-        // What is left goes to the front, so that it ends where a block begins.
-        size_t left = r->to - r->from, start = (BLOCK - left % BLOCK) % BLOCK;
-        if (start + left + ((want - left + BLOCK - 1) / BLOCK) * BLOCK > r->size) return NULL;
-        memmove(r->memory + start, r->memory + r->from, left);
-        r->from = start;
-        r->to   = start + left;
-        while (r->to - r->from < want) {
-            size_t room = (r->size - r->to) / BLOCK * BLOCK;
-            int    got  = room ? (int)read(r->file, r->memory + r->to, room < READ ? room : READ) : 0;
-            if (got <= 0) return NULL;
-            r->to += got;
-            if (got % BLOCK && r->to - r->from < want) return NULL; // the end of the file
-        }
-    }
-    uint8_t* p = r->memory + r->from;
-    r->from += want;
-    return p;
-}
+#define BLOCK JKP_READER_BLOCK
+#define READ  JKP_READER_READ
 
 // --- Bits, the lowest of a byte first ---
 
@@ -177,9 +144,10 @@ static bool read_tree8(bits_t* b, tree_t* t) {
 
 enum { MAP, COLOURS, FULL, KIND, TREES };
 
-struct jkp_smk {
-    jkp_smk_info_t info;
-    reader_t       reader;
+typedef struct {
+    jkp_reel_t     info; // must be the first
+    jkp_reader_t   reader;
+    int            most_sound; // frames of sound with one picture, at most
     uint32_t*      sizes; // of the pictures' chunks
     uint8_t*       parts; // what is in them: bit 0 palette, 1 to 7 sound
     int            next;
@@ -187,12 +155,9 @@ struct jkp_smk {
     tree_t         tree[TREES];
     tree_t         byte_tree[4]; // for the sound, and while the big trees are read
     uint32_t       byte_nodes[4][512];
-    uint8_t        palette[768];
     int16_t*       sound;
     int            sound_frames;
-    uint32_t       text;
-    bool           has_text;
-};
+} jkp_smk_t;
 
 static uint32_t get32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 
@@ -212,18 +177,23 @@ static bool read_tree16(jkp_smk_t* s, bits_t* b, tree_t* t, uint32_t bytes) {
     return true;
 }
 
-jkp_smk_t* jkp_smk_open(const char* path) {
+static void smk_close(jkp_reel_t* reel);
+static bool smk_next(jkp_reel_t* reel, uint8_t* picture, int pitch);
+
+jkp_reel_t* jkp_smk_open(const char* path) {
     int file = open(path, O_RDONLY);
     if (file < 0) return NULL;
     jkp_smk_t* s = jkp_big_alloc(sizeof(jkp_smk_t));
     if (!s) return close(file), NULL;
+    s->info.next  = smk_next;
+    s->info.close = smk_close;
     for (int i = 0; i < 4; i++) {
         s->byte_tree[i].nodes = s->byte_nodes[i];
         s->byte_tree[i].most  = 512;
     }
     // For the header first; the pictures may need more.
-    s->reader = (reader_t){.file = file, .memory = jkp_big_alloc(READ + 2 * BLOCK), .size = READ + BLOCK};
-    const uint8_t* h = s->reader.memory ? take(&s->reader, 104) : NULL;
+    s->reader = (jkp_reader_t){.file = file, .memory = jkp_big_alloc(READ + 2 * BLOCK), .size = READ + BLOCK};
+    const uint8_t* h = s->reader.memory ? jkp_reader_take(&s->reader, 104) : NULL;
     if (!h || memcmp(h, "SMK2", 4)) goto bad;
     s->info.width    = get32(h + 4);
     s->info.height   = get32(h + 8);
@@ -241,9 +211,9 @@ jkp_smk_t* jkp_smk_open(const char* path) {
         s->info.rate       = s->track_flags[0] & 0xffffff;
         s->info.channels   = s->track_flags[0] & 0x10000000 ? 2 : 1;
         uint32_t bytes     = get32(h + 24), one = s->info.channels * (s->track_flags[0] & 0x20000000 ? 2 : 1);
-        s->info.most_sound = bytes / one;
+        s->most_sound      = bytes / one;
         if (s->info.rate < 4000 || s->info.rate > 48000 || bytes > 1024 * 1024) goto bad;
-        s->sound = jkp_big_alloc(s->info.most_sound * s->info.channels * 2 + 8);
+        s->sound = jkp_big_alloc(s->most_sound * s->info.channels * 2 + 8);
         if (!s->sound) goto bad;
     }
     int            all = s->info.pictures;
@@ -255,13 +225,13 @@ jkp_smk_t* jkp_smk_open(const char* path) {
     int      ring = 0; // a last picture for films that go round: not used
     if (get32(s->reader.memory + 20) & 1) ring = 1;
     for (int i = 0; i < all + ring; i++) {
-        if (!(p = take(&s->reader, 4))) goto bad;
+        if (!(p = jkp_reader_take(&s->reader, 4))) goto bad;
         uint32_t n = get32(p) & ~3u;
         if (i < all) s->sizes[i] = n;
         if (n > most) most = n;
     }
     for (int i = 0; i < all + ring; i++) {
-        if (!(p = take(&s->reader, 1))) goto bad;
+        if (!(p = jkp_reader_take(&s->reader, 1))) goto bad;
         if (i < all) s->parts[i] = *p;
     }
     if (most > 2 * 1024 * 1024) goto bad;
@@ -279,31 +249,20 @@ jkp_smk_t* jkp_smk_open(const char* path) {
         s->reader.from -= start;
         s->reader.to -= start;
     }
-    if (!(p = take(&s->reader, trees))) goto bad;
+    if (!(p = jkp_reader_take(&s->reader, trees))) goto bad;
     bits_t b;
     bits_begin(&b, p, trees);
     for (int i = 0; i < TREES; i++)
         if (!read_tree16(s, &b, &s->tree[i], size[i])) goto bad;
-    return s;
+    return &s->info;
 bad:
     jkp_log("film: %s does not play here", path);
-    jkp_smk_close(s);
+    smk_close(&s->info);
     return NULL;
 }
 
-const jkp_smk_info_t* jkp_smk_info(const jkp_smk_t* s) { return &s->info; }
-const uint8_t*        jkp_smk_palette(const jkp_smk_t* s) { return s->palette; }
-const int16_t*        jkp_smk_sound(const jkp_smk_t* s, int* frames) {
-    *frames = s->sound_frames;
-    return s->sound;
-}
-bool jkp_smk_text(const jkp_smk_t* s, uint32_t* number) {
-    *number = s->text;
-    return s->has_text;
-}
-
-void jkp_smk_close(jkp_smk_t* s) {
-    if (!s) return;
+static void smk_close(jkp_reel_t* reel) {
+    jkp_smk_t* s = (jkp_smk_t*)reel;
     close(s->reader.file);
     jkp_big_free(s->reader.memory);
     for (int i = 0; i < TREES; i++) jkp_big_free(s->tree[i].nodes);
@@ -317,18 +276,18 @@ void jkp_smk_close(jkp_smk_t* s) {
 
 static void palette(jkp_smk_t* s, const uint8_t* p, const uint8_t* end) {
     uint8_t old[768];
-    memcpy(old, s->palette, 768);
+    memcpy(old, s->info.palette, 768);
     for (int i = 0; i < 256 && p < end;) {
         if (*p & 0x80) i += (*p++ & 0x7f) + 1; // these stay
         else if (*p & 0x40) {
             int n = (*p & 0x3f) + 1, from = end - p > 1 ? p[1] : 256;
             p += 2;
             if (i + n > 256 || from + n > 256) return;
-            memcpy(s->palette + 3 * i, old + 3 * from, 3 * n);
+            memcpy(s->info.palette + 3 * i, old + 3 * from, 3 * n);
             i += n;
         } else {
             if (end - p < 3) return;
-            for (int k = 0; k < 3; k++, p++) s->palette[3 * i + k] = (*p & 63) << 2 | (*p & 63) >> 4;
+            for (int k = 0; k < 3; k++, p++) s->info.palette[3 * i + k] = (*p & 63) << 2 | (*p & 63) >> 4;
             i++;
         }
     }
@@ -337,7 +296,7 @@ static void palette(jkp_smk_t* s, const uint8_t* p, const uint8_t* end) {
 static void sound(jkp_smk_t* s, const uint8_t* p, const uint8_t* end) {
     const uint32_t flags = s->track_flags[0];
     const bool     wide  = flags & 0x20000000;
-    const int      both = s->info.channels, room = s->info.most_sound * both;
+    const int      both = s->info.channels, room = s->most_sound * both;
     int16_t*       out = s->sound;
     if (!(flags & 0x80000000)) { // as it is
         int n = (int)(end - p) / (wide ? 2 : 1);
@@ -433,13 +392,13 @@ static void video(jkp_smk_t* s, const uint8_t* p, const uint8_t* end, uint8_t* p
     }
 }
 
-bool jkp_smk_next(jkp_smk_t* s, uint8_t* picture, int pitch) {
+static bool smk_next(jkp_reel_t* reel, uint8_t* picture, int pitch) {
+    jkp_smk_t* s    = (jkp_smk_t*)reel;
     s->sound_frames = 0;
-    s->has_text     = false;
     if (s->next >= s->info.pictures) return false;
     const uint32_t size  = s->sizes[s->next];
     const uint8_t  parts = s->parts[s->next++];
-    const uint8_t* p     = take(&s->reader, size);
+    const uint8_t* p     = jkp_reader_take(&s->reader, size);
     if (!p) return false;
     const uint8_t* end = p + size;
     if (parts & 1) {
@@ -453,12 +412,10 @@ bool jkp_smk_next(jkp_smk_t* s, uint8_t* picture, int pitch) {
         const uint32_t n = end - p >= 4 ? get32(p) : 0;
         if (n < 4 || n > (uint32_t)(end - p)) return false;
         if (track == 0 && s->info.rate) sound(s, p + 4, p + n);
-        if (track == 1 && n == 8) { // the number of a subtitle
-            s->text     = get32(p + 4);
-            s->has_text = true;
-        }
+        if (track == 1 && n == 8) s->info.text = get32(p + 4); // the number of a subtitle
         p += n;
     }
+    if (s->sound_frames && s->info.heard) s->info.heard(s->sound, s->sound_frames, s->info.channels);
     video(s, p, end, picture, pitch);
     return true;
 }

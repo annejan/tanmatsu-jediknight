@@ -21,7 +21,7 @@ endfunction()
 
 set(JK_PORT_SOURCES jkp_engine.c jkp_platform.c jkp_screens.c)
 list(APPEND JK_PORT_SOURCES jkp_input.c jkp_binds.c jkp_script.c)
-list(APPEND JK_PORT_SOURCES jkp_audio_mix.c jkp_sound.c jkp_music.c jkp_film.c jkp_smk.c jkp_sound_script.c)
+list(APPEND JK_PORT_SOURCES jkp_audio_mix.c jkp_sound.c jkp_music.c jkp_film.c jkp_smk.c jkp_san.c jkp_reader.c jkp_sound_script.c)
 list(APPEND JK_PORT_SOURCES jkp_files.c jkp_json.c jkp_parse.c jkp_tour.c)
 
 set(JK_DEFINES

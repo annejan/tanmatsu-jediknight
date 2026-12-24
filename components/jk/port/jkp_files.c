@@ -512,8 +512,8 @@ static stdFile_t file_open(const char* name, const char* mode) {
         if (f->archive < 0) return 0;
         f->kind = ARCHIVE;
         f->size = s_archives[f->archive].size;
-    } else if (n > 4 && !strcasecmp(f->path + n - 4, ".smk")) {
-        // Up to 100 MB: the engine only asks whether it is there, and jkp_smk.c reads it.
+    } else if (n > 4 && (!strcasecmp(f->path + n - 4, ".smk") || !strcasecmp(f->path + n - 4, ".san"))) {
+        // Up to 100 MB: the engine only asks whether it is there, and jkp_smk.c or jkp_san.c reads it.
         if (access(f->path, R_OK) != 0) return 0;
         f->kind = MEMORY;
     } else {
