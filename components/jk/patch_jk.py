@@ -290,6 +290,12 @@ PATCHES = {
         ("    std3D_DrawMenu();\n#ifdef STD3D_SUPPORTS_CAPTURE",
          "    jkp_perf_push(JKP_PRESENT);\n    std3D_DrawMenu();\n    jkp_perf_pop();\n#ifdef STD3D_SUPPORTS_CAPTURE"),
     ],
+    "Engine/rdCamera.c": [
+        # A picture wider than 320x200 shows more at the sides; the angle was for the whole width, and it lost the top and bottom.
+        ("            pCamera->focalLength = project_width_half / tangent;\n",
+         "            flex_t more = (pCanvas->widthMinusOne + 1 - pCanvas->xStart - 1.6f * (pCanvas->heightMinusOne + 1 - pCanvas->yStart)) * 0.5f;\n"
+         "            pCamera->focalLength = (project_width_half - (more > 0.0f ? more : 0.0f)) / tangent;\n"),
+    ],
     "Engine/sithRender.c": [
         ("        sithRender_BuildVisibleSectorList(sithCamera_g_pCurCamera->sector, rdCamera_g_pCurCamera->pClipFrustum, 0.0, 0);\n",
          None, None),

@@ -278,7 +278,7 @@ static int choose_game(const char* script) {
 }
 
 static void game_task(void* arg) {
-    jkp_config_t config = {.width = 320, .height = 200, .step_ms = 0};
+    jkp_config_t config = {.width = 400, .height = 200, .step_ms = 0};
     config.script = read_script();
     const int game = choose_game(config.script);
     if (game < 0) quit_to_launcher(NULL);
