@@ -16,7 +16,7 @@
 //     at 50 still 1           the enemies stand still (0: they move)
 //     at 50 cog s1l3_cameraviewswitch.cog 1 0  the player does this (1: uses it, 14: touches it, 0: only a line; SITH_MESSAGE)
 //                             to the first (0) surface or thing of the level's first cog with this script
-//     at 50 cog S1L1_endlevel.cog 27 -1 2  the cog itself gets the message (27: user0) with this number
+//     at 50 cog s1l1_endlevel.cog 27 -1 2  the cog itself gets the message (27: user0) with this number; names in small letters
 //     at 50 room 3 40         the player goes to the fourth (they count from 0) of 40 rooms, spread over the level
 //     at 50 seen NAME         a line with the rooms in view; seen 0, seen 1: without and with the short way (jkp_seen.c)
 //     at 50 say COG_61104     a message, from the game's own texts
