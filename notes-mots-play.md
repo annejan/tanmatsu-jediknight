@@ -37,7 +37,7 @@ Proof: 14,519 views in 26 levels of both games (100 rooms of each, 6 directions;
 the same frames, and the same picture checksums. Most openings for one picture: before 183,652, after 4,963 (s4l3) in that survey. The check looked at 150 rooms of each
 MotS level again, with the head up and down and in the air: 11,364 views, the same rooms, frames and pictures, and higher counts: 12,927 (s5l3, before 15,382;
 high above the big cave, only for a moment in a jump), 7,855 (s1l4), 5,085 (s4l3), 2,206 (s5l4, before 132,056). In mots-seen.txt 26,752, after 3,241.
-More remembered walks for a room (KEEP 16 for 4) give 9,902 in the worst place and 12 % less on average for four times the memory: not taken. Jedi Knight's most is 8,859
+More remembered walks for a room (KEEP 16 for 4) give 9,902 in the worst place and 4 to 17 % less on average for nearly four times the memory: not taken. Jedi Knight's most is 8,859
 (15maw) and stays, as the short way is on in MotS only; `jkp_seen_on = 1` would bring 15maw to 4,491 with the same pictures.
 
 ## Memory (tour, PC)
@@ -102,9 +102,9 @@ Times on a PC that others use are worth little; compare the counts (COUNT and SE
   level by taking the fists with key 1, which gives the credits. s1l2 ends where the player walks into sector 281: seen in a random run, in the script it is the cheat.
 - Losing works too: in s1l3 three wrong shots of the cannon start the level again.
 - `mots-mines.txt`: mines of the levels go off (tried in s2l2a, s2l2b, s4l1, s4l2, s5l2).
-- By hand, with the sanitizer build and no report: every kind of thing to pick up in every level (178 of them), doors and lifts with all keys (71 of 105 door, lift and
-  switch cogs moved something, the others are locked, broken or wait for something else), death, load, save and a new level while in the scope, in the cannon's seat, in
-  the security camera, with goggles and with Force powers, and random keys in all 14 levels (28 runs, about 110,000 pictures).
+- By hand, with the sanitizer build and no report: every kind of thing to pick up in every level (183 of 188 were still there to take), doors and lifts with all keys (71 of 105 door, lift and
+  switch cogs moved something; the other 34 were not looked into one by one, some of their names say locked or broken), death, load, save and a new level while in the scope, in the cannon's seat, in
+  the security camera, with goggles and with Force powers, and random keys in all 14 levels (28 runs, more than 110,000 pictures).
 - One crash found by that: the script's own `save` between two levels, where there is no player. The game's own saves are not called there. Corrected in `jkp_tour.c`.
 - `jkp_seen.c` forgets its rooms also when a new level's first picture has the same number as the last one of the level before.
 - The game's real tracks go on to the next one and start again (s1l1, s2l2a, s4l3, s5l3, 465 s each).
