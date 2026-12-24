@@ -128,14 +128,12 @@ static const uint8_t* brighter(const uint8_t* rgb) {
 // The game's effects on the whole picture: the red view of the scope, the flash
 // of a hit or of something found, blindness, the fade at a level's end.
 // jkGame_Update() writes the level's colours over what the engine makes of them.
-// Only in Mysteries of the Sith, whose scope and Force powers need them: Jedi
-// Knight was played and liked without.
 static const uint8_t* affected(const uint8_t* rgb) {
     static uint8_t      out[768];
     const stdPalEffect* e      = &stdPalEffects_state.effect;
     const bool          filter = e->filter.x || e->filter.y || e->filter.z, add = e->add.x || e->add.y || e->add.z;
     const bool          tint = e->tint.x != 0.0f || e->tint.y != 0.0f || e->tint.z != 0.0f;
-    if (!jkp_config.mots || (!filter && !tint && !add && e->fade >= 1.0f)) return rgb;
+    if (!filter && !tint && !add && e->fade >= 1.0f) return rgb;
     memcpy(out, rgb, sizeof(out));
     if (filter) stdPalEffects_ApplyFilter((rdColor24*)out, e->filter.x, e->filter.y, e->filter.z);
     if (tint) stdPalEffects_ApplyTint((rdColor24*)out, e->tint.x, e->tint.y, e->tint.z);

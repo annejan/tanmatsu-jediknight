@@ -53,7 +53,7 @@ static bool    s_too_deep;
 static SithSector* s_first;
 
 static inline bool on(void) {
-    return jkp_seen_on < 0 ? Main_bMotsCompat : jkp_seen_on;
+    return jkp_seen_on != 0;
 }
 
 static room_t* room_of(const SithSector* sector) {
