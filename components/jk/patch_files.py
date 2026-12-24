@@ -145,6 +145,16 @@ PATCHES = {
     "engine_config.h": [
         # The game's own number. The sixth level has more than 128, and a saved game of it did not load.
         ("#define SITHAI_MAX_ACTORS (128)", "#define SITHAI_MAX_ACTORS (256)"),
+        # The menu uses six texts.
+        ("#define JOYSTICK_MAX_STRS (3)", "#define JOYSTICK_MAX_STRS (6)"),
+    ],
+    # --- Reads outside a variable (address sanitizer) ---
+    "Main/jkHudInv.c": [
+        ("&jkHudInv_itemTexfmt, sizeof(rdTexFormat)) || std3D", "&jkHudInv_itemTexfmt, sizeof(Video_format.format)) || std3D"),
+        ("&Video_format.format, sizeof(jkHudInv_itemTexfmt));", "&Video_format.format, sizeof(Video_format.format));"),
+    ],
+    "Engine/sithPuppet.c": [
+        ("        v4 = &sithPup->playingAnim->keyframe;\n", "        v4 = sithPup->playingAnim ? &sithPup->playingAnim->keyframe : NULL;\n"),
     ],
     "Gameplay/sithPlayer.c": [
         # No saved game that can be read: the level again.
