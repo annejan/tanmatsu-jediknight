@@ -12,6 +12,7 @@
 // press only.
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -165,9 +166,10 @@ void app_main(void) {
 
     jkp_data_t data[2];
     if (jkp_data_look(JKP_SD_MOUNT, data) == 0) {
-        static char missing[1400];
-        jkp_data_text(data, missing, sizeof(missing));
-        fatal_message(missing);
+        enum { ROOM = 1400 };
+        char* missing = malloc(ROOM);  // in PSRAM; internal RAM is for the game
+        if (missing != NULL) jkp_data_text(data, missing, ROOM);
+        fatal_message(missing != NULL ? missing : "Game data not found.");
         return;
     }
 

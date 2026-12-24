@@ -44,7 +44,7 @@ static bool archive_open(FILE* f, uint32_t* count) {
     return *count > 0 && *count < 100000;
 }
 
-static uint8_t look_at(const char* path) {
+static uint8_t look_once(const char* path) {
     struct stat info;
     if (stat(path, &info) != 0 || info.st_size == 0) return JKP_FILE_MISSING;
     FILE*    f = fopen(path, "rb");
@@ -54,6 +54,12 @@ static uint8_t look_at(const char* path) {
                  (uint64_t)u32(last) + u32(last + 4) <= (uint64_t)info.st_size;
     if (f) fclose(f);
     return whole ? JKP_FILE_THERE : JKP_FILE_CUT;
+}
+
+// Once more when something is wrong: a card can miss one command, and a whole game must not be called damaged for that.
+static uint8_t look_at(const char* path) {
+    const uint8_t found = look_once(path);
+    return found == JKP_FILE_THERE ? found : look_once(path);
 }
 
 static bool has_files(const char* folder, const char* sub) {
@@ -189,7 +195,7 @@ static void font_make(font_t* font, uint8_t* file, uint32_t size) {
     font->pixels = bitmap(file + at, size - at, &font->width, &font->height);
 }
 
-static void art_load(const char* card, int game, art_t* art) {
+static void art_read(const char* card, int game, art_t* art) {
     static const char* const names[4] = {"ui\\bm\\bkmain.bm", "ui\\sft\\large1.sft", "ui\\sft\\med1.sft", "ui\\sft\\small1.sft"};
     enum { AT_ONCE = 240 };
     char     path[320];
@@ -229,6 +235,17 @@ static void art_free(art_t* art) {
     free(art->big.file);
     free(art->name.file);
     free(art->small.file);
+    memset(art, 0, sizeof(*art));
+}
+
+static bool art_whole(const art_t* art) { return art->rgb && art->big.pixels && art->name.pixels && art->small.pixels; }
+
+// Once more after an error of the card, as for the archives.
+static void art_load(const char* card, int game, art_t* art) {
+    art_read(card, game, art);
+    if (art_whole(art)) return;
+    art_free(art);
+    art_read(card, game, art);
 }
 
 // --- Drawing, in 16 bits: the games have different colours ---
@@ -342,12 +359,12 @@ static void draw_glow(int left, const uint8_t rgb[3]) {
 }
 
 static void draw(const art_t art[2], const jkp_data_t data[2], int focus, bool loading) {
-    const art_t* own  = &art[focus];
+    const art_t* own  = art_whole(&art[focus]) || !art_whole(&art[!focus]) ? &art[focus] : &art[!focus]; // some text must be there
     int          text = CARD_Y + CARD_HEIGHT + GLOW + 2;
     draw_back(own);
     if (!loading) centred(&own->big, own->rgb, WIDTH / 2, 7, "Choose a Game", 256);
     for (int g = 0; g < 2; g++) {
-        const art_t*   mine   = art[g].name.pixels && art[g].small.pixels && art[g].rgb ? &art[g] : own;
+        const art_t*   mine   = art_whole(&art[g]) ? &art[g] : own;
         const bool     whole  = data[g].state == JKP_DATA_WHOLE;
         const int      light  = g == focus ? 256 : !whole ? 40 : loading ? 50 : 110;
         const int      middle = card_x(g) + CARD_WIDTH / 2;
