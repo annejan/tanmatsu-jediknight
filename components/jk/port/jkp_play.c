@@ -14,7 +14,7 @@
 //     at 50 near trooper 1    the player goes to the first thing of this template, and stands this far before it
 //     at 50 swim              the player goes to the first room that is full of water
 //     at 50 still 1           the enemies stand still (0: they move)
-//     at 50 cog s1l3_cameraviewswitch.cog 1 0  the player does this (1: uses it, 14: touches it; SITH_MESSAGE)
+//     at 50 cog s1l3_cameraviewswitch.cog 1 0  the player does this (1: uses it, 14: touches it, 0: only a line; SITH_MESSAGE)
 //                             to the first (0) surface or thing of the level's first cog with this script
 //     at 50 say COG_61104     a message, from the game's own texts
 //     at 60 bins NAME         a line with the bins that are not empty
@@ -175,14 +175,15 @@ static void act(SithThing* player, const char* name, int message, int skip) {
     for (int i = 0; cog && i < sithCog_numSurfaceLinks; i++) {
         if (sithCog_aSurfaceLinks[i].cog != cog || skip-- > 0) continue;
         jkp_log("COG %s: message %d from surface %d", name, message, (int)(sithCog_aSurfaceLinks[i].surface - world->surfaces));
-        sithCog_SurfaceSendMessage(sithCog_aSurfaceLinks[i].surface, player, message);
+        if (message) sithCog_SurfaceSendMessage(sithCog_aSurfaceLinks[i].surface, player, message);
         return;
     }
     for (int i = 0; cog && i < sithCog_numThingLinks; i++) {
         SithThing* thing = sithCog_aThingLinks[i].thing;
         if (sithCog_aThingLinks[i].cog != cog || !thing || skip-- > 0) continue;
-        jkp_log("COG %s: message %d from thing %d", name, message, (int)thing->idx);
-        sithCog_ThingSendMessage(thing, player, message);
+        jkp_log("COG %s: message %d from thing %d pos %.3f %.3f %.3f frame %d to %d", name, message, (int)thing->idx, thing->position.x,
+                thing->position.y, thing->position.z, (int)thing->curframe, (int)thing->goalframe);
+        if (message) sithCog_ThingSendMessage(thing, player, message);
         return;
     }
     jkp_log("COG %s: %s", name, cog ? "nothing to use" : "not in this level");
@@ -211,7 +212,10 @@ bool jkp_play_command(const char* command, const char* arg) {
     const float value = second[0] ? jkp_atof(second) : 1.0f;
     if (n < 4 && (bin < 0 || bin >= SITHBIN_NUMBINS)) return true;
     switch (n) {
-    case 0: sithInventory_SetInventory(player, bin, value); break;
+    case 0:
+        sithInventory_SetInventory(player, bin, value);
+        if (value > 0) sithInventory_SetInventoryAvailable(player, bin, 1); // as the cogs of the things to find do
+        break;
     case 1: sithWeapon_SelectWeapon(player, bin, 0); break;
     case 2: sithInventory_SetCurPower(player, bin); break;
     case 3: sithInventory_SetCurrentItem(player, bin); break;
