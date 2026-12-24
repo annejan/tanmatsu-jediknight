@@ -73,6 +73,42 @@ extern jkp_counters_t jkp_counters;
 #define JKP_COUNT(what, n) ((void)0)
 #endif
 
+// --- Input: devices to engine (port/jkp_input.c) ---
+typedef enum { JKP_EV_KEY, JKP_EV_CHAR, JKP_EV_MOUSE_MOVE, JKP_EV_MOUSE_BUTTON, JKP_EV_WHEEL, JKP_EV_PAD_AXIS, JKP_EV_PAD_BUTTON } jkp_event_kind_t;
+typedef struct { uint8_t kind; bool down; uint16_t code; int16_t x, y; } jkp_event_t; // KEY: DIK_ code; CHAR: Unicode; MOUSE_BUTTON: 0 left, 1 right, 2 middle; PAD_*: index in code, value in x
+bool jkp_event_next(jkp_event_t* out);   // the machine: the badge's devices or the PC's script; false when there is none
+void jkp_pump(void);                     // engine side: moves the events into the engine, once a picture and in each menu turn
+
+// WHEEL: notches in y, up is positive. The badge sends no CHAR: jkp_input.c makes the characters from the keys.
+
+// The outer two of the badge's three space bars have key codes of their own:
+// those of the keys left and right of the space bar on a Japanese keyboard.
+#define JKP_KEY_SPACE_LEFT  0x7B // DIK_NOCONVERT
+#define JKP_KEY_SPACE_RIGHT 0x79 // DIK_CONVERT
+// PAD_BUTTON's index, in SDL's order; PAD_AXIS's: -32767..32767, right and down are positive.
+enum {
+    JKP_PAD_A, JKP_PAD_B, JKP_PAD_X, JKP_PAD_Y, JKP_PAD_BACK, JKP_PAD_GUIDE, JKP_PAD_START, JKP_PAD_L3, JKP_PAD_R3,
+    JKP_PAD_LB, JKP_PAD_RB, JKP_PAD_UP, JKP_PAD_DOWN, JKP_PAD_LEFT, JKP_PAD_RIGHT, JKP_PAD_LT, JKP_PAD_RT, JKP_PAD_BUTTONS
+};
+enum { JKP_PAD_LX, JKP_PAD_LY, JKP_PAD_RX, JKP_PAD_RY, JKP_PAD_AXES };
+
+void  jkp_input_quit(void);              // from any task: the engine stops at its next turn
+bool  jkp_in_game(void);                      // false: a menu, a film, the credits or a loading screen
+bool  jkp_menu_event(const jkp_event_t* event); // jkp_pump asks this first; false: the event is for the game
+void  jkp_menu_key(int dik, bool down);       // a key for the menus, also for a gamepad's buttons
+int   jkp_menu_turn(void);                    // Window_MessageLoop: one turn of a menu that waits
+// jkp_engine.c
+bool  jkp_next_turn(void);                    // ends a turn of the test script and starts the next; false: the script quits
+void  jkp_leave(void) __attribute__((noreturn)); // out of the engine from inside a menu: jkp_engine_run returns
+bool  jkp_script_command(const char* command, const char* arg, bool after); // jkp_script.c
+bool  jkp_script_event(jkp_event_t* out);
+void  jkp_script_turn(void);
+void  jkp_bind_keyboard(void);           // the default controls, called from the engine
+void  jkp_bind_mouse(void);
+void  jkp_bind_pad(void);
+void  jkp_bind_missing(void);
+float jkp_key_as_axis(int key);
+
 #ifdef __cplusplus
 }
 #endif

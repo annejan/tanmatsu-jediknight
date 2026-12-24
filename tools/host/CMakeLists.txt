@@ -15,7 +15,7 @@ if(NOT result EQUAL 0)
     message(FATAL_ERROR "patch_jk.py failed")
 endif()
 include(${JK}/sources.cmake)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JK}/patch_jk.py)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JK}/patch_jk.py ${JK}/patch_input.py)
 
 jk_sources(srcs ${GEN})
 list(TRANSFORM JK_PORT_SOURCES PREPEND ${JK}/port/)

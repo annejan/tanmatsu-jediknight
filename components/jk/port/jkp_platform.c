@@ -190,50 +190,11 @@ int Window_bMouseLeft, Window_bMouseRight, Window_mouseWheelX, Window_mouseWheel
 
 int  Window_DefaultHandler(HWND wnd, UINT msg, WPARAM w, LPARAM l, void* unused) { return 0; }
 int  Window_ShowCursorUnwindowed(int show_it) { return stdControl_ShowMouseCursor(show_it); }
-int  Window_MessageLoop() { return 0; }
+int  Window_MessageLoop() { return jkp_menu_turn(); }
 void Window_SdlUpdate() {}
 void Window_SdlVblank() {}
 
-// --- Input: from the test script, or the badge's keyboard ---
-
-uint8_t jkp_keys[256];
-
-int  stdControl_Startup() {
-    memset(stdControl_aKeyInfo, 0, sizeof(stdControl_aKeyInfo));
-    stdControl_bStartup = 1;
-    return 1;
-}
-void stdControl_Shutdown() { stdControl_bStartup = 0; }
-int  stdControl_Open() {
-    stdControl_bOpen = 1;
-    return 1;
-}
-int  stdControl_Close() {
-    stdControl_bOpen = 0;
-    return 1;
-}
-void stdControl_Flush() {}
-void stdControl_SetActivation(int active) { stdControl_bControlsActive = active; }
-int stdControl_ShowMouseCursor(int show_it) {
-    static int state;
-    return state += show_it ? 1 : -1;
-}
-void stdControl_ToggleMouse() {}
-void stdControl_ShowSystemKeyboard() {}
-void stdControl_HideSystemKeyboard() {}
-BOOL stdControl_IsSystemKeyboardShowing() { return 0; }
-void stdControl_ReadMouse() {}
-
-void stdControl_ReadControls() {
-    if (!stdControl_bControlsActive) return;
-    stdControl_bControlsIdle = 1;
-    stdControl_curReadTime   = stdPlatform_GetTimeMsec();
-    stdControl_readDeltaTime = stdControl_curReadTime - stdControl_lastReadTime;
-    stdControl_updateKHz     = stdControl_readDeltaTime ? 1.0f / (float)stdControl_readDeltaTime : 1.0f;
-    stdControl_updateHz      = stdControl_updateKHz * 1000.0f;
-    for (int i = 0; i < 256; i++) stdControl_UpdateKeyState(i, jkp_keys[i], stdControl_curReadTime);
-    stdControl_lastReadTime = stdControl_curReadTime;
-}
+// Input is in jkp_input.c.
 
 // --- The rest ---
 

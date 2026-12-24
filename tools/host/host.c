@@ -27,7 +27,7 @@ void jkp_log(const char* fmt, ...) {
 }
 void jkp_fatal(const char* why) {
     jkp_log("FATAL %s", why);
-    exit(3);
+    _Exit(3);
 }
 void* jkp_fast_alloc(size_t size, const char* what) { return calloc(1, size); }
 void  jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
@@ -45,6 +45,11 @@ void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, co
     fclose(f);
 }
 
+bool jkp_event_next(jkp_event_t* out) { return jkp_script_event(out); }
+
+// Also when the engine calls exit(), from the loop of a menu.
+static void end(void) { jkp_log("END pictures %d checksum %08x", s_pictures, s_checksum); }
+
 int main(int argc, char** argv) {
     if (argc < 3) return fprintf(stderr, "jediknight <data folder> <script> [level] [WxH] [ms a picture]\n"), 2;
     static char script[65536];
@@ -57,8 +62,8 @@ int main(int argc, char** argv) {
     if (argc > 4) sscanf(argv[4], "%dx%d", &config.width, &config.height);
     if (argc > 5) config.step_ms = atoi(argv[5]);
     config.trace = getenv("JKP_TRACE") != NULL;
+    atexit(end);
     int result = jkp_engine_run(&config);
-    jkp_log("END pictures %d checksum %08x", s_pictures, s_checksum);
-    fflush(stdout);
+    end();
     _Exit(result);
 }
