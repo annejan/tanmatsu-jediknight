@@ -36,7 +36,7 @@
 #include <setjmp.h>
 
 jkp_config_t   jkp_config;
-int            jkp_autosave;
+int            jkp_autosave = 1;
 int            jkp_raster = 1;
 jkp_counters_t jkp_counters;
 
@@ -138,6 +138,7 @@ static void script_settings(void) {
     for (const char* p = jkp_config.script; p && *p;) {
         char name[16], value[64];
         if (sscanf(p, "set %15s %63s", name, value) == 2) {
+            if (!strcmp(name, "autosave")) jkp_autosave = atoi(value);
             if (!strcmp(name, "size")) sscanf(value, "%dx%d", &jkp_config.width, &jkp_config.height);
             if (!strcmp(name, "raster")) jkp_raster = atoi(value);
             if (!strcmp(name, "step")) jkp_config.step_ms = atoi(value);
@@ -146,6 +147,7 @@ static void script_settings(void) {
                 jkp_config.level = strcmp(level, "none") ? level : NULL;
             }
         }
+        jkp_tour_line(p);
         p = strchr(p, '\n');
         if (p) p++;
     }
@@ -173,7 +175,7 @@ static bool script(int frame, bool after) {
             if (!strcmp(command, "shot")) jkp_screenshot(arg);
         } else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
         else if (!strcmp(command, "quit")) go_on = false;
-        else if (jkp_screens_command(command, arg)) continue;
+        else if (jkp_screens_command(command, arg) || jkp_files_command(command, arg)) continue;
         else if (!strcmp(command, "look")) {
             rdVector3  pyr   = {0};
             SithThing* thing = sithPlayer_g_pLocalPlayerThing;
@@ -199,6 +201,7 @@ static bool turn_begin(void) {
 }
 static void turn_end(void) {
     script(s_turn, true);
+    jkp_settings_turn();
     if (s_every && s_turn && s_turn % s_every == 0) report(s_turn + 1);
     s_turn++;
 }
@@ -222,9 +225,11 @@ static void loop(const jkp_config_t* config) {
         if (!jkp_in_game()) jkp_menu_present();
         if (turn == 0) {
             if (config->level) jkp_log("LEVEL %s in %d ms, state %d", config->level, took / 1000, jkSmack_currentGuiState);
+            jkp_file_report("level");
             report(1);
         } else if (took > s_worst_us) s_worst_us = took;
         turn_end();
+        if (!jkp_tour_turn(took)) break;
     }
 }
 
@@ -237,15 +242,22 @@ int jkp_engine_run(const jkp_config_t* config) {
 
     int64_t begin = jkp_clock_us();
     s_since       = begin;
+    const char* missing = jkp_data_missing();
+    if (missing) {
+        static char text[160];
+        snprintf(text, sizeof(text), "The game file %s is missing or empty.\n\nCopy it to the SD card, as\n%s/%s", missing, config->folder, missing);
+        jkp_fatal(text);
+    }
+    jkp_files_start();
     OpenJKDF2_Globals_Reset();
     jkGuiTitle_bSkipLoadingWait    = config->level != NULL;
-    jkp_autosave                   = config->level == NULL; // "restart" after the player died needs it
     openjkdf2_bIsLowMemoryPlatform = 1;
     Window_xSize = config->width;
     Window_ySize = config->height;
     if (!Main_Startup(command)) jkp_fatal("Main_Startup failed");
     if (config->level && jkSmack_nextGuiState != JK_GAMEMODE_GAMEPLAY) jkp_fatal("the level did not start");
     jkp_log("START engine %d ms", (int)((jkp_clock_us() - begin) / 1000));
+    jkp_file_report("start");
 
     sithInventory_g_bInitInventory = 1; // as the menu's "new game" does
     rdroid_bSoftwareRenderer       = 1;
@@ -256,6 +268,7 @@ int jkp_engine_run(const jkp_config_t* config) {
     Window_msg_main_handler(g_hWnd, WM_SHOWWINDOW, 0, 0);
 
     if (setjmp(s_end) == 0) loop(config);
+    jkp_settings_write();
     report(s_turn);
     return 0;
 }

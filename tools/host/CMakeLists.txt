@@ -6,6 +6,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(jediknight_host C)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+option(CHECK_PARSE "Compare each number that the port reads from a text with the C library's" OFF)
 option(SANITIZE "Build with the address and undefined behaviour sanitizers" OFF)
 
 set(JK ${CMAKE_CURRENT_LIST_DIR}/../../components/jk)
@@ -15,7 +16,7 @@ if(NOT result EQUAL 0)
     message(FATAL_ERROR "patch_jk.py failed")
 endif()
 include(${JK}/sources.cmake)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JK}/patch_jk.py ${JK}/patch_input.py)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JK}/patch_jk.py ${JK}/patch_input.py ${JK}/patch_files.py)
 
 jk_sources(srcs ${GEN})
 list(TRANSFORM JK_PORT_SOURCES PREPEND ${JK}/port/)
@@ -25,9 +26,19 @@ target_include_directories(jediknight PRIVATE ${GEN} ${GEN}/external/libsmacker 
 target_compile_definitions(jediknight PRIVATE ${JK_DEFINES} JKP_COUNTERS)
 target_compile_options(jediknight PRIVATE ${JK_FLAGS} -m32 -msse2 -mfpmath=sse -g -O2 -ffunction-sections -fdata-sections
     -include ${JK}/shim/jkp_prefix.h)
-target_link_options(jediknight PRIVATE -m32 -Wl,--gc-sections)
+target_link_options(jediknight PRIVATE -m32 -Wl,--gc-sections
+    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=free)
 target_link_libraries(jediknight PRIVATE m)
+if(CHECK_PARSE)
+    target_compile_definitions(jediknight PRIVATE JKP_CHECK_PARSE)
+endif()
 if(SANITIZE)
-    target_compile_options(jediknight PRIVATE -O1 -fsanitize=address,undefined -fno-sanitize=shift)
+    target_compile_options(jediknight PRIVATE -O1 -fsanitize=address,undefined -fsanitize-recover=address -fno-sanitize=shift)
     target_link_options(jediknight PRIVATE -fsanitize=address,undefined)
 endif()
+
+add_executable(test_parse EXCLUDE_FROM_ALL test_parse.c ${JK}/port/jkp_parse.c)
+target_include_directories(test_parse PRIVATE ${JK}/port)
+target_compile_definitions(test_parse PRIVATE JKP_CHECK_PARSE)
+target_compile_options(test_parse PRIVATE -m32 -msse2 -mfpmath=sse -O2)
+target_link_options(test_parse PRIVATE -m32)

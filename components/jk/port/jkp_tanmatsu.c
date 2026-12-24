@@ -41,6 +41,7 @@ static void __attribute__((noreturn)) quit_to_launcher(const char* error) {
     }
     tpk_crashlog_pause(true);
     ESP_LOGI(TAG, "Quitting to the launcher");
+    jkp_files_close();
 #ifndef JKP_RELEASE
     tpk_profiler_stop(JKP_GAME_DIR "/jediknight-profile.bin");
 #endif
@@ -108,6 +109,15 @@ void* jkp_fast_alloc(size_t size, const char* what) {
              esp_ptr_internal(p) ? "internal RAM" : "PSRAM", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
     return p;
+}
+
+void jkp_heap(uint32_t* used, uint32_t* peak) {
+    static bool started;
+    size_t      total = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+    *used             = total - heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    *peak             = started ? total - heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) : *used;
+    if (started) heap_caps_monitor_local_minimum_free_size_stop();
+    started = heap_caps_monitor_local_minimum_free_size_start() == ESP_OK;
 }
 
 // --- The panel ---

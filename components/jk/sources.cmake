@@ -24,6 +24,7 @@ endfunction()
 
 set(JK_PORT_SOURCES jkp_engine.c jkp_platform.c jkp_screens.c)
 list(APPEND JK_PORT_SOURCES jkp_input.c jkp_binds.c jkp_script.c)
+list(APPEND JK_PORT_SOURCES jkp_files.c jkp_json.c jkp_parse.c jkp_tour.c)
 
 set(JK_DEFINES
     QOL_IMPROVEMENTS PLAT_MISSING_WIN32 TARGET_RETRO_HOMEBREW TARGET_TANMATSU _DEFAULT_SOURCE SMK_FAST

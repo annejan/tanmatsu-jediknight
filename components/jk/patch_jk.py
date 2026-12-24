@@ -86,12 +86,6 @@ PATCHES = {
          "        if (0) {\n            char aCwd[sizeof(aResolvedDirectory)];\n"),
         ("    struct stat st;\n    return stat(path, &st) == 0",
          "    struct stat st;\n    char aPath[256];\n    jkp_path(aPath, sizeof(aPath), path);\n    return stat(aPath, &st) == 0"),
-        # New players and removed ones and saves.
-        ("    _mkdir(tmp, 0777);\n", "    jkp_path(tmp, sizeof(tmp), path);\n    _mkdir(tmp, 0777);\n"),
-        ("    unlink(tmp);\n", "    jkp_path(tmp, sizeof(tmp), lpFileName);\n    unlink(tmp);\n"),
-        ("    dir = opendir(tmp);\n    if (!dir)\n        return 0;\n\n    while ((entry = readdir(dir)) != NULL && result == 1) {",
-         "    {\n        char aPath[256];\n        jkp_path(aPath, sizeof(aPath), tmp);\n        strcpy(tmp, aPath);\n    }\n"
-         "    dir = opendir(tmp);\n    if (!dir)\n        return 0;\n\n    while ((entry = readdir(dir)) != NULL && result == 1) {"),
     ],
     "Platform/Common/stdEmbeddedRes.c": [
         # Asked for every file that is opened: look in the app only, not on the card.
@@ -108,23 +102,8 @@ PATCHES = {
          "            if ( v12 )\n            {\n                v13 = resIdx;"),
     ],
     "Win95/stdGob.c": [
-        # Read a file of the archive whole, with one seek and one read.
-        ("    result->bUsed = 1;\n    result->parent = pGob;\n    result->entry = entry;\n    result->offset = 0;\n"
-         "    // Added: Opening another file in this GOB makes the shared handle's position\n"
-         "    // ambiguous: invalidate the seek-skip cache so the next read re-seeks.\n"
-         "    pGob->pCurHandle = 0;\n    return result;\n}\n\nvoid stdGob_FileClose",
-         "    result->bUsed = 1;\n    result->parent = pGob;\n    result->entry = entry;\n    result->offset = 0;\n"
-         "    pGob->pCurHandle = 0;\n    jkp_opened(stdGob_fpath);\n"
-         "    if (entry->fileSize > 0 && entry->fileSize <= JKP_WHOLE_FILE_MAX)\n    {\n"
-         "        void* pWhole = malloc(entry->fileSize);\n"
-         "        if (pWhole)\n        {\n"
-         "            pGobHS->fseek(pGob->hGobFile, entry->fileOffset, 0);\n"
-         "            if (pGobHS->fileRead(pGob->hGobFile, pWhole, entry->fileSize) == entry->fileSize)\n            {\n"
-         "                result->bIsMemoryMapped = 1;\n"
-         "                result->pMemory = (intptr_t)pWhole;\n"
-         "                result->memorySz = entry->fileSize;\n            }\n"
-         "            else free(pWhole);\n        }\n    }\n"
-         "    return result;\n}\n\nvoid stdGob_FileClose"),
+        ("    pGob->pCurHandle = 0;\n    return result;\n}\n\nvoid stdGob_FileClose",
+         "    pGob->pCurHandle = 0;\n    jkp_opened(stdGob_fpath);\n    return result;\n}\n\nvoid stdGob_FileClose"),
         ("        size_t to_read = size;\n        if (pGobFileHandle->offset >= pGobFileHandle->memorySz) {",
          "        if (pGobFileHandle->entry && size > 1) {\n"
          "            const char* pFrom = (const char*)pGobFileHandle->pMemory + pGobFileHandle->offset;\n"
@@ -297,7 +276,7 @@ HEADER_AFTER = {
 
 # Each part of the port has its own changes in a file beside this one.
 sys.dont_write_bytecode = True
-for part in ("patch_input",):
+for part in ("patch_input", "patch_files"):
     part = __import__(part)
     HEADER_AFTER |= part.HEADER_AFTER
     for rel, patches in part.PATCHES.items():

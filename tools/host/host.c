@@ -4,6 +4,7 @@
 // The port on a PC, without a window: a script plays, pictures go to files.
 //     jediknight <data folder> <script> [level] [WxH] [ms a picture]
 // The level "none" starts in the menus.
+#include <malloc.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +32,37 @@ void jkp_log(const char* fmt, ...) {
 void jkp_fatal(const char* why) {
     jkp_log("FATAL %s", why);
     exit(3);
+}
+// All of the program's memory (the linker sends its calls here), to see what the badge needs.
+static uint32_t s_heap, s_heap_most;
+void*           __real_malloc(size_t size);
+void*           __real_calloc(size_t n, size_t size);
+void*           __real_realloc(void* p, size_t size);
+void*           __real_aligned_alloc(size_t align, size_t size);
+void            __real_free(void* p);
+static void*    count(void* p) {
+    if (p) s_heap += malloc_usable_size(p) + 8;
+    if (s_heap > s_heap_most) s_heap_most = s_heap;
+    return p;
+}
+static void uncount(void* p) {
+    if (p) s_heap -= malloc_usable_size(p) + 8;
+}
+void* __wrap_malloc(size_t size) { return count(__real_malloc(size)); }
+void* __wrap_calloc(size_t n, size_t size) { return count(__real_calloc(n, size)); }
+void* __wrap_aligned_alloc(size_t align, size_t size) { return count(__real_aligned_alloc(align, size)); }
+void* __wrap_realloc(void* p, size_t size) {
+    uncount(p);
+    return count(__real_realloc(p, size));
+}
+void __wrap_free(void* p) {
+    uncount(p);
+    __real_free(p);
+}
+void jkp_heap(uint32_t* used, uint32_t* peak) {
+    *used       = s_heap;
+    *peak       = s_heap_most;
+    s_heap_most = s_heap;
 }
 void* jkp_fast_alloc(size_t size, const char* what) { return calloc(1, size); }
 void  jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) {

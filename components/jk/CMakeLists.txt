@@ -38,7 +38,7 @@ if(CMAKE_BUILD_EARLY_EXPANSION)
     return()
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/patch_jk.py
-    ${CMAKE_CURRENT_LIST_DIR}/patch_input.py)
+    ${CMAKE_CURRENT_LIST_DIR}/patch_input.py ${CMAKE_CURRENT_LIST_DIR}/patch_files.py)
 
 set_property(SOURCE ${engine_srcs} ${port_srcs} APPEND PROPERTY COMPILE_OPTIONS
     -include ${CMAKE_CURRENT_LIST_DIR}/shim/jkp_prefix.h ${JK_FLAGS} -O2)

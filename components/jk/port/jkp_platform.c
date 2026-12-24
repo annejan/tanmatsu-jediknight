@@ -230,33 +230,6 @@ void jkGuiDisplay_sub_4149C0() {}
 void stdPlatform_PrintHeapStats() {}
 int  jkGuiMultiTally_Show(int a) { return 0; }
 
-// No settings files yet: every question gets the engine's default.
-typedef void (*json_callback_t)(const char*, const char*, void*);
-int    stdJSON_SaveInt(const char* f, const char* k, int v) { return 1; }
-int    stdJSON_SaveFloat(const char* f, const char* k, flex_t v) { return 1; }
-int    stdJSON_GetInt(const char* f, const char* k, int v) { return v; }
-flex_t stdJSON_GetFloat(const char* f, const char* k, flex_t v) { return v; }
-int    stdJSON_SaveBool(const char* f, const char* k, int v) { return 1; }
-int    stdJSON_GetBool(const char* f, const char* k, int v) { return v; }
-int    stdJSON_SaveBytes(const char* f, const char* k, uint8_t* data, uint32_t size) { return 1; }
-int    stdJSON_GetBytes(const char* f, const char* k, uint8_t* data, uint32_t size) { return 1; }
-int    stdJSON_SetString(const char* f, const char* k, const char* v) { return 1; }
-int    stdJSON_GetString(const char* f, const char* k, char* out, int size, const char* v) {
-    if (out && size > 0) snprintf(out, size, "%s", v ? v : "");
-    return 1;
-}
-int stdJSON_SetWString(const char* f, const char* k, const char16_t* v) { return 1; }
-int stdJSON_GetWString(const char* f, const char* k, char16_t* out, int size, const char16_t* v) {
-    if (!out || size <= 0) return 1;
-    int i = 0;
-    for (; v && v[i] && i < size - 1; i++) out[i] = v[i];
-    out[i] = 0;
-    return 1;
-}
-int stdJSON_IterateKeys(const char* f, json_callback_t callback, void* ctx) { return 1; }
-int stdJSON_EraseKey(const char* f, const char* k) { return 1; }
-int stdJSON_EraseAll(const char* f) { return 1; }
-
 void stdUpdater_StartupCvars() {}
 int  stdUpdater_CheckForUpdates() { return 0; }
 void stdUpdater_GetUpdateText(char16_t* out, size_t size) {}

@@ -1,0 +1,2 @@
+tour shots
+set autosave 1
