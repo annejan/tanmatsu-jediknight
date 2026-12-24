@@ -9,6 +9,7 @@
 //     at 60 up up         let it go
 //     at 60 shot start    write the picture
 //     at 90 look 45 0     turn the player's view to this yaw and pitch
+//     at 90 raster 0      upstream's polygons (1: the port's)
 //     at 100 quit
 //     every 60            write the average times after each 60 pictures
 //     set level 03katarn.jkl | set size 320x240 | set step 33 (ms of game time a picture)
@@ -30,6 +31,7 @@
 
 jkp_config_t   jkp_config;
 int            jkp_autosave;
+int            jkp_raster = 1;
 jkp_counters_t jkp_counters;
 
 extern int jkGuiTitle_bSkipLoadingWait; // Gui/jkGUITitle.c
@@ -142,6 +144,7 @@ static void script_settings(void) {
         char name[16], value[64];
         if (sscanf(p, "set %15s %63s", name, value) == 2) {
             if (!strcmp(name, "size")) sscanf(value, "%dx%d", &jkp_config.width, &jkp_config.height);
+            if (!strcmp(name, "raster")) jkp_raster = atoi(value);
             if (!strcmp(name, "step")) jkp_config.step_ms = atoi(value);
             if (!strcmp(name, "level")) {
                 snprintf(level, sizeof(level), "%s", value);
@@ -170,6 +173,7 @@ static bool script(int frame, bool after) {
             if (!strcmp(command, "shot")) jkp_screenshot(arg);
         } else if (!strcmp(command, "down")) jkp_keys[key_number(arg)] = 1;
         else if (!strcmp(command, "up")) jkp_keys[key_number(arg)] = 0;
+        else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
         else if (!strcmp(command, "quit")) go_on = false;
         else if (!strcmp(command, "look")) {
             rdVector3  pyr   = {0};

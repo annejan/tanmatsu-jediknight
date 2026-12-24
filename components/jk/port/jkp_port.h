@@ -46,6 +46,14 @@ void     jkp_video_size(uint32_t* width, uint32_t* height);
 // Files of an archive up to this size are read at once.
 #define JKP_WHOLE_FILE_MAX (4 * 1024 * 1024)
 
+extern int jkp_raster; // 1: port/jkp_ngon.h, 0: upstream's polygons
+#ifdef ESP_PLATFORM
+#include "esp_attr.h"
+#define JKP_HOT IRAM_ATTR __attribute__((noinline))
+#else
+#define JKP_HOT __attribute__((noinline))
+#endif
+
 // --- Where the time goes ---
 // Each part counts only its own time: a part that starts inside another one
 // stops the other's clock.

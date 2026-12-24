@@ -1,0 +1,41 @@
+set level 09fuelstation.jkl
+set size 320x200
+set step 33
+every 8
+at 1 look 0
+at 1 raster 1
+at 9 look 0
+at 9 raster 0
+at 8 shot 09-0-new
+at 16 shot 09-0-old
+at 17 look 45
+at 17 raster 1
+at 25 look 45
+at 25 raster 0
+at 33 look 90
+at 33 raster 1
+at 41 look 90
+at 41 raster 0
+at 49 look 135
+at 49 raster 1
+at 57 look 135
+at 57 raster 0
+at 65 look 180
+at 65 raster 1
+at 73 look 180
+at 73 raster 0
+at 81 look 225
+at 81 raster 1
+at 89 look 225
+at 89 raster 0
+at 97 look 270
+at 97 raster 1
+at 105 look 270
+at 105 raster 0
+at 113 look 315
+at 113 raster 1
+at 121 look 315
+at 121 raster 0
+at 120 shot 09-7-new
+at 128 shot 09-7-old
+at 129 quit

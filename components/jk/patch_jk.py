@@ -179,7 +179,23 @@ PATCHES = {
          "        for (int rdsw_i = 0; rdsw_i < rdCache_numProcFaces; rdsw_i++)\n            rdZRaster_DrawFace(&rdCache_aProcFaces[rdsw_i]);\n"
          "        jkp_perf_pop();\n"),
     ],
-    "Raster/rdZRaster.c": [],
+    "Raster/rdZRaster.c": [
+        # The port's own polygons beside upstream's (port/jkp_ngon.h).
+        ("static void rdZRaster_DispatchNGon(const rdZVertex* pVerts, int numVerts, const rdZRasterState* st,\n"
+         "                                   int solid, int affine, int masked, int translucent, int shade)\n{\n",
+         '#include "jkp_ngon.h"\n\n'
+         "static void rdZRaster_DispatchNGon(const rdZVertex* pVerts, int numVerts, const rdZRasterState* st,\n"
+         "                                   int solid, int affine, int masked, int translucent, int shade)\n{\n"
+         "    if (jkp_raster) {\n        jkp_dispatch(pVerts, numVerts, st, solid, affine, masked, translucent, shade);\n"
+         "        return;\n    }\n"),
+        ("static void rdZRaster_SizeAndClear(tVBuffer* pVBuffer)\n{\n    if (pVBuffer == NULL)\n        return;\n",
+         "static bool jkp_depth_clear(int w, int h);\n"
+         "static void rdZRaster_SizeAndClear(tVBuffer* pVBuffer)\n{\n    if (pVBuffer == NULL)\n        return;\n"
+         "    if (jkp_depth_clear(pVBuffer->format.width, pVBuffer->format.height)) return;\n"),
+        ("    if (rdZRaster_pZBuffer == NULL)\n        return;\n\n    tVBuffer* pVBuffer = rdCamera_g_pCurCamera->pCanvas->pVBuffer;\n",
+         "    if (rdZRaster_pZBuffer == NULL && !jkp_raster)\n        return;\n\n"
+         "    tVBuffer* pVBuffer = rdCamera_g_pCurCamera->pCanvas->pVBuffer;\n", None),
+    ],
     "Raster/rdZRaster_ngon.h": [
         ("        if (xR <= xL)\n            continue;\n",
          "        if (xR <= xL)\n            continue;\n        JKP_COUNT(spans, 1);\n        JKP_COUNT(tested, xR - xL);\n"),
