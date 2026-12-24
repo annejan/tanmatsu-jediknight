@@ -25,6 +25,7 @@ void*   jkp_fast_alloc(size_t size, const char* what); // internal RAM when ther
 // --- The engine side ---
 typedef struct {
     const char* folder;   // resource/, episode/ and player/ are here
+    const char* players;  // instead of player/, for a test run: it must not write in the player's own saves; or NULL
     const char* episode;  // JK1
     const char* level;    // 01narshadda.jkl
     const char* script;   // text of a test script, or NULL
@@ -99,6 +100,7 @@ const char* jkp_item_name(int type);
 void jkp_film_missing(const char* path);
 void jkp_engine_error(const char* text) __attribute__((noreturn));
 void jkp_default_player(uint16_t* name, int size);
+bool jkp_offered(const uint16_t* text);      // true, once: this text field has a name that the player did not type or change
 void jkp_last_player(uint16_t* name, int size);
 void jkp_player_chosen(const uint16_t* name);
 void jkp_default_save(uint16_t* name, int size, int saves);

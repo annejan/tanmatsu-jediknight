@@ -446,7 +446,7 @@ static void key_down(jkGuiMenu* menu, int dik) {
             return;
         case K_LEFT:
         case K_RIGHT:
-            if (type == ELEMENT_TEXTBOX) jkGuiRend_InvokeEvent(e, menu, JKGUI_EVENT_KEYDOWN, key);
+            if (type == ELEMENT_TEXTBOX) jkp_offered(e->wstr), jkGuiRend_InvokeEvent(e, menu, JKGUI_EVENT_KEYDOWN, key);
             else if (type == ELEMENT_SLIDER) slide(menu, e, dik == K_LEFT ? -1 : 1);
             else move_focus(menu, dik == K_LEFT ? -1 : 1, 0);
             return;
@@ -559,7 +559,17 @@ static void put_text(uint16_t* out, int size, const char* text) {
     out[i] = 0;
 }
 
-void jkp_default_player(uint16_t* name, int size) { put_text(name, size, "Player"); }
+static const uint16_t* s_offered;
+bool jkp_offered(const uint16_t* text) {
+    bool offered = s_offered && text == s_offered;
+    s_offered    = NULL;
+    return offered;
+}
+
+void jkp_default_player(uint16_t* name, int size) {
+    put_text(name, size, "Player");
+    s_offered = name;
+}
 
 void jkp_last_player(uint16_t* name, int size) {
     char last[32] = "";
@@ -578,6 +588,7 @@ void jkp_player_chosen(const uint16_t* name) {
 
 void jkp_default_save(uint16_t* name, int size, int saves) {
     char text[24];
+    s_offered = name;
     // The first number from there that no saved game has: some may have been deleted.
     for (int n = saves + 1, i = -1; i < saves; n++) {
         snprintf(text, sizeof(text), "Save %d", n);

@@ -153,6 +153,12 @@ PATCHES = {
          "    if ( stdDisplay_SetMode(v4, palette, 1) )"),
     ],
     "Gui/jkGUIRend.c": [
+        # The first letter takes the place of a name that was only offered.
+        ("            v8 = element->texInfo.textHeight;\n            if ( v8 > 0 )\n",
+         "            jkp_offered(element->wstr);\n            v8 = element->texInfo.textHeight;\n            if ( v8 > 0 )\n"),
+        ("            if ( _wcslen((const char16_t *)v7) < v5->selectedTextEntry - 1 )\n",
+         "            if ( jkp_offered(element->wstr) )\n            {\n                *(char16_t *)v7 = 0;\n                v5->texInfo.textHeight = 0;\n            }\n"
+         "            if ( _wcslen((const char16_t *)v7) < v5->selectedTextEntry - 1 )\n"),
         ("static jkGuiMenu *jkGuiRend_activeMenu = NULL;", "jkGuiMenu *jkGuiRend_activeMenu = NULL;"),
         ("static int32_t jkGuiRend_bNeedPaint = 1;", "int32_t jkGuiRend_bNeedPaint = 1;"),
         ("    jkGuiRend_FocusElementDir(menu, FOCUS_NONE);\n", "    jkp_menu_opened(menu);\n"),

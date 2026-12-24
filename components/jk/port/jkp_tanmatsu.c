@@ -231,6 +231,7 @@ static void game_task(void* arg) {
     jkp_config_t config = {.folder = JKP_GAME_DIR, .episode = "JK1", .level = NULL,
                            .width = 320, .height = 200, .step_ms = 0};
     config.script = read_script();
+    if (config.script) config.players = "player-test";
     if (config.script) config.level = "01narshadda.jkl"; // or its own "set level"; without a script: the menus
     jkp_engine_run(&config);
     ESP_LOGI(TAG, "The game ended");

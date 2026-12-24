@@ -55,7 +55,10 @@ void jkp_video_size(uint32_t* width, uint32_t* height) {
 
 // The engine's paths start in the folder with the game's data.
 size_t jkp_path(char* out, size_t size, const char* path) {
-    int n = (path[0] == '/') ? snprintf(out, size, "%s", path) : snprintf(out, size, "%s/%s", jkp_config.folder, path);
+    const char* players = jkp_config.players;
+    if (players && !strncmp(path, "player", 6) && (!path[6] || path[6] == '/' || path[6] == '\\')) path += 6;
+    else players = "";
+    int n = (path[0] == '/' && !players[0]) ? snprintf(out, size, "%s", path) : snprintf(out, size, "%s/%s%s", jkp_config.folder, players, path);
     if (n < 0 || (size_t)n >= size) n = (int)size - 1;
     for (int i = 0; i < n; i++)
         if (out[i] == '\\') out[i] = '/';

@@ -103,7 +103,8 @@ int main(int argc, char** argv) {
     if (argc > 5) config.step_ms = atoi(argv[5]);
     static char missing[1024];
     if (jkp_missing_data(config.folder, missing, sizeof(missing))) jkp_fatal(missing);
-    config.trace = getenv("JKP_TRACE") != NULL;
+    config.trace   = getenv("JKP_TRACE") != NULL;
+    config.players = getenv("JKP_PLAYERS");
     int result = jkp_engine_run(&config);
     jkp_sound_end();
     jkp_log("END pictures %d checksum %08x, menu pictures %d", s_pictures, s_checksum, s_menu_pictures);
