@@ -26,8 +26,8 @@
 - Saves cut off at 5 places, and one flipped bit at 9: "This saved game is damaged.", the game goes on. Only a flip in the
   checksum of the header is let through by a load: the save itself is good (the list of saves does refuse it).
 - `ulimit -f 200` with SIGXFSZ ignored: "The game could not be saved. Is the SD card full?", the old save is unchanged.
-- `tools/host/fat.c` (preloaded): a card like FAT, with faults. The power cut before each of the 83 changes that a first
-  start with two saves makes (44 of them tried): the next start loads the save each time, no `.new` file is left.
+- `tools/host/fat.c` (preloaded): a card like FAT, with faults. The power cut at 34 places of a start with two saves
+  (all renames and removes, some of the writes): the next start loads the save each time, no `.new` file is left.
   Full card, failing sync, reads that fail once (tried again) or stay failing (named): all with a message.
 - 45 made-up damages of a save, a `.plr` and a cvars file with the address sanitizer: no message of it, no crash.
 - The keys F9 and F10 (quick save and quick load) work.
