@@ -97,6 +97,7 @@ bool  jkp_in_game(void);                      // false: a menu, a film, the cred
 bool  jkp_menu_event(const jkp_event_t* event); // jkp_pump asks this first; false: the event is for the game
 void  jkp_menu_key(int dik, bool down);       // a key for the menus, also for a gamepad's buttons
 int   jkp_menu_turn(void);                    // Window_MessageLoop: one turn of a menu that waits
+void  jkp_volume_step(int direction);         // the badge's volume keys: 1 or -1; the part with the sound has it
 // jkp_engine.c
 bool  jkp_next_turn(void);                    // ends a turn of the test script and starts the next; false: the script quits
 void  jkp_leave(void) __attribute__((noreturn)); // out of the engine from inside a menu: jkp_engine_run returns

@@ -257,8 +257,25 @@ void stdControl_ReadMouse() {
     Window_lastXRel = Window_lastYRel = 0;
 }
 
-// A key as an axis.
-float jkp_key_as_axis(int key) { return 1.5f; }
+static uint16_t s_held_ms[JK_NUM_KEYS];
+
+static bool bound_to(int key, int function) {
+    const stdControlKeyInfo* info = &sithControl_aInputFuncToKeyinfo[function];
+    for (uint32_t i = 0; i < info->numEntries; i++)
+        if ((info->aEntries[i].flags & INPUT_MAPPING_FLAG_DXKEY) && info->aEntries[i].dxKeyNum == key) return true;
+    return false;
+}
+
+// A key as an axis. Upstream has 1.5 for a held key and for the picture after
+// it: 300 degrees a second, so that a tap turns 15 degrees or more at 40
+// pictures a second. Here the original game's speed of 200, and half of it at
+// first: a tap turns 3 degrees, to aim with. Walking stops at 1 anyway.
+float jkp_key_as_axis(int key) {
+    enum { SLOW_MS = 250 };
+    if (!bound_to(key, INPUT_FUNC_TURN) && !bound_to(key, INPUT_FUNC_PITCH)) return 1.5f;
+    if (!stdControl_aKeyInfo[key]) return 0.0f;
+    return s_held_ms[key] >= SLOW_MS ? 1.0f : 0.5f + 0.5f / SLOW_MS * s_held_ms[key];
+}
 
 void stdControl_ReadControls() {
     if (!stdControl_bControlsActive) return;
@@ -286,6 +303,7 @@ void stdControl_ReadControls() {
             s_waiting[i]--;
             down = !down;
         }
+        s_held_ms[i] = !down ? 0 : s_held_ms[i] > 60000 ? s_held_ms[i] : s_held_ms[i] + stdControl_readDeltaTime;
         stdControl_UpdateKeyState(i, down, stdControl_curReadTime);
     }
     static const uint8_t axes[JKP_PAD_AXES] = {AXIS_JOY1_X, AXIS_JOY1_Y, AXIS_JOY1_Z, AXIS_JOY1_R};
