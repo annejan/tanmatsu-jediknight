@@ -64,8 +64,8 @@ size_t jkp_path(char* out, size_t size, const char* path) {
 
 bool jkp_is_loose(const char* path, const char* mode) {
     if (mode[0] != 'r') return true;
-    static const char* const folders[] = {"player", "controls", "episode", "resource"};
-    for (int i = 0; i < 4; i++) {
+    static const char* const folders[] = {"player", "controls", "episode", "resource", "video"};
+    for (int i = 0; i < 5; i++) {
         size_t n = strlen(folders[i]);
         if (!strncasecmp(path, folders[i], n) && (path[n] == '/' || path[n] == '\\')) return true;
     }
@@ -176,6 +176,7 @@ static bool script(int frame, bool after) {
         } else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
         else if (!strcmp(command, "quit")) go_on = false;
         else if (jkp_screens_command(command, arg) || jkp_files_command(command, arg)) continue;
+        else if (jkp_sound_script(command, arg)) {}
         else if (!strcmp(command, "look")) {
             rdVector3  pyr   = {0};
             SithThing* thing = sithPlayer_g_pLocalPlayerThing;
@@ -197,6 +198,7 @@ static jmp_buf s_end;
 
 static bool turn_begin(void) {
     s_virtual_ms += jkp_config.step_ms;
+    jkp_sound_turn();
     return script(s_turn, false);
 }
 static void turn_end(void) {

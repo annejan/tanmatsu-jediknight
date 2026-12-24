@@ -67,3 +67,7 @@ CONFIG_FREERTOS_HZ=1000
 
 # Loading a level reads from the card without one frame.
 CONFIG_TPK_CRASHLOG_STALL_SECONDS=60
+
+# The mixer (port/jkp_audio_mix.c) needs little; the decoders have a task with
+# its stack in PSRAM.
+CONFIG_TPK_AUDIO_TASK_STACK=4096

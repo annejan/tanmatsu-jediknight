@@ -105,6 +105,7 @@ int main(int argc, char** argv) {
     if (jkp_missing_data(config.folder, missing, sizeof(missing))) jkp_fatal(missing);
     config.trace = getenv("JKP_TRACE") != NULL;
     int result = jkp_engine_run(&config);
+    jkp_sound_end();
     jkp_log("END pictures %d checksum %08x, menu pictures %d", s_pictures, s_checksum, s_menu_pictures);
     fflush(stdout);
     _Exit(result);

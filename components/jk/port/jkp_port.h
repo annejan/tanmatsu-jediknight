@@ -164,6 +164,15 @@ void        jkp_text_skip(void* handle, size_t bytes);
 size_t      jkp_text_line(void* handle, char* out, size_t room, int* lines);
 int         jkp_split(char* line, char** args, int most);
 void        jkp_lower(char* text);
+// --- Sound, music and films (jkp_audio.h has the inside) ---
+void jkp_sound_turn(void);  // machine: after each step of the clock; the PC mixes here, the badge in a task
+void jkp_sound_end(void);   // machine: the program ends
+void jkp_audio_stop(void);  // machine: silence, before a restart
+void jkp_nap(void);         // machine: a few ms for the others
+bool jkp_sound_script(const char* command, char* arg); // engine side: commands of the test script
+bool jkp_sound_is_file(const char* name);              // for stdGob: the worker reads these
+struct jkp_sound;
+int  jkp_sound_fetch(struct jkp_sound* sound, int fd, void* buffer, int bytes); // for sithSound
 
 #ifdef __cplusplus
 }

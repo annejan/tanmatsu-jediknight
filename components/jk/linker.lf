@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 #
 # The engine's static data without start values goes to PSRAM. The platform
-# file's stays in internal RAM, and the few bytes of the keys' (an atomic flag).
+# file's stays in internal RAM, and the few bytes of the keys' (an atomic flag)
+# and of the sound's (a mutex, 200 bytes).
 
 [scheme:jkp_extram_bss]
 entries:
@@ -16,3 +17,4 @@ entries:
         * (jkp_extram_bss)
         jkp_tanmatsu (default)
         jkp_keys (default)
+        jkp_audio_tanmatsu (default)

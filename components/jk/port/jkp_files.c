@@ -402,7 +402,14 @@ static bool replace(const char* path, const void* data, uint32_t size) {
     int64_t  started = jkp_clock_us();
     uint32_t done    = 0;
     int      fd      = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    int      error   = errno;
+    char*    slash   = strrchr(part, '/');
+    if (fd < 0 && errno == ENOENT && slash) { // a player's first file: his folder
+        *slash = 0;
+        mkdir(part, 0777);
+        *slash = '/';
+        fd     = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    }
+    int error = errno;
     if (fd >= 0) {
         while (done < size) {
             uint32_t bytes = size - done < BLOCK_SIZE ? size - done : BLOCK_SIZE;
@@ -512,6 +519,10 @@ static stdFile_t file_open(const char* name, const char* mode) {
         if (f->archive < 0) return 0;
         f->kind = ARCHIVE;
         f->size = s_archives[f->archive].size;
+    } else if (n > 4 && !strcasecmp(f->path + n - 4, ".smk")) {
+        // Up to 100 MB: the engine only asks whether it is there, and jkp_smk.c reads it.
+        if (access(f->path, R_OK) != 0) return 0;
+        f->kind = MEMORY;
     } else {
         f->data = is_player(f->path) ? load_player(f->path, &f->size) : jkp_file_load(f->path, &f->size);
         if (!f->data) return 0;
