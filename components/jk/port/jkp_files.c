@@ -402,14 +402,7 @@ static bool replace(const char* path, const void* data, uint32_t size) {
     int64_t  started = jkp_clock_us();
     uint32_t done    = 0;
     int      fd      = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    char*    slash   = strrchr(part, '/');
-    if (fd < 0 && errno == ENOENT && slash) { // a player's first file: his folder
-        *slash = 0;
-        mkdir(part, 0777);
-        *slash = '/';
-        fd     = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    }
-    int error = errno;
+    int      error   = errno;
     if (fd >= 0) {
         while (done < size) {
             uint32_t bytes = size - done < BLOCK_SIZE ? size - done : BLOCK_SIZE;
