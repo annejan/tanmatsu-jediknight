@@ -50,6 +50,11 @@ PATCHES = {
         ("    if ( (sithWeapon_controlOptions & 2) != 0 || sithControl_GetKey(INPUT_FUNC_FAST, 0) )",
          "    if ( ((sithWeapon_controlOptions & 2) != 0) != (sithControl_GetKey(INPUT_FUNC_FAST, 0) != 0) )", None),
     ],
+    "Main/jkControl.c": [
+        # The message for the brightness key read a number that nothing sets.
+        ('jkStrings_GetUniStringWithFallback("GAME_GAMMA"), jkGame_gamma);',
+         'jkStrings_GetUniStringWithFallback("GAME_GAMMA"), Video_modeStruct.Video_8606A4);'),
+    ],
     "World/jkPlayer.c": [
         # Upstream's consoles forget the player's own controls each time.
         ("        // HACK\n#ifdef TARGET_RETRO_HOMEBREW\n        sithControl_DefaultInit();\n#endif\n",

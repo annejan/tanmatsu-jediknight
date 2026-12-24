@@ -86,11 +86,10 @@ void jkp_bind_keyboard(void) {
         {INPUT_FUNC_MAP, 0, DIK_TAB},
         {INPUT_FUNC_INCREASE, 0, DIK_EQUALS},
         {INPUT_FUNC_DECREASE, 0, DIK_MINUS},
-        // F9 to F12 are Fn + F3 to F6 on the badge.
+        // F9 to F11 are Fn + F3 to F5 on the badge. No screenshot: this display cannot write one.
         {INPUT_FUNC_GAMESAVE, 0, DIK_F9},
         {INPUT_FUNC_GAMELOAD, 0, DIK_F10},
         {INPUT_FUNC_GAMMA, 0, DIK_F11},
-        {INPUT_FUNC_SCREENSHOT, 0, DIK_F12},
         {INPUT_FUNC_TALK, 0, DIK_T},
         {INPUT_FUNC_TALLY, 0, DIK_GRAVE},
         // Only on a USB keyboard: upstream's keys.

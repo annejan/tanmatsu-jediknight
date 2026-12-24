@@ -6,6 +6,8 @@
 // with its own software renderer. After src/Platform/Dreamcast.
 #include "jkp_port.h"
 
+#include <math.h>
+
 #include "Engine/rdroid.h"
 #include "Main/jkGame.h"
 #include "Platform/std3D.h"
@@ -108,10 +110,25 @@ void stdDisplay_VBufferFree(tVBuffer* buffer) {
     STD_FREE(buffer);
 }
 
+// The brightness that F11 steps through, 0 to 9: 0 is the game's own palette.
+static const uint8_t* brighter(const uint8_t* rgb) {
+    static uint8_t table[256], out[768];
+    static int     made_for;
+    const int      level = Video_modeStruct.Video_8606A4;
+    if (level <= 0 || level > 9 || !stdDisplay_paGammaTable) return rgb;
+    if (level != made_for) {
+        for (int i = 0; i < 256; i++) table[i] = (uint8_t)(powf(i / 255.0f, (float)stdDisplay_paGammaTable[level]) * 255.0f + 0.5f);
+        made_for = level;
+    }
+    for (int i = 0; i < 768; i++) out[i] = table[rgb[i]];
+    return out;
+}
+
 static void show(const char* shot) {
     if (!Video_menuBuffer.surface_lock_alloc) return;
     const uint8_t* rgb = (const uint8_t*)(jkGame_isDDraw ? stdDisplay_masterPalette : stdDisplay_gammaPalette);
     int            w = Video_menuBuffer.format.width, h = Video_menuBuffer.format.height;
+    if (jkGame_isDDraw) rgb = brighter(rgb);
     if (shot) jkp_shot(shot, (const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
     else jkp_show((const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
 }

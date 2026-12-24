@@ -63,4 +63,8 @@ at +4 player outside
 at +1 tap f1
 at +4 player inside
 expect outside.camera != inside.camera and inside.camera == ready.camera
+at +1 tap f11
+at +4 tap f11
+at +4 player bright
+expect log("Brightness level 1") and log("Brightness level 2")
 at +2 quit
