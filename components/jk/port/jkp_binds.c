@@ -25,8 +25,12 @@ typedef struct {
     uint16_t key;
 } bind_t;
 
+// Mysteries of the Sith's engine turns the steps to the side round (sithControl.c).
+static int slide(int flags) { return Main_bMotsCompat ? flags ^ BACKWARDS : flags; }
+
 static void bind_all(const bind_t* binds, int count) {
-    for (int i = 0; i < count; i++) sithControl_BindControl(binds[i].function, binds[i].key, binds[i].flags);
+    for (int i = 0; i < count; i++)
+        sithControl_BindControl(binds[i].function, binds[i].key, binds[i].function == INPUT_FUNC_SLIDE ? slide(binds[i].flags) : binds[i].flags);
 }
 #define BIND_ALL(list) bind_all(list, sizeof(list) / sizeof(list[0]))
 
@@ -124,7 +128,7 @@ void jkp_bind_mouse(void) {
 // Start opens the menu and is not here (jkp_input.c).
 void jkp_bind_pad(void) {
     axis(INPUT_FUNC_FORWARD, AXIS_JOY1_Y, BACKWARDS, 1.0f);
-    axis(INPUT_FUNC_SLIDE, AXIS_JOY1_X, 0, 1.0f);
+    axis(INPUT_FUNC_SLIDE, AXIS_JOY1_X, slide(0), 1.0f);
     axis(INPUT_FUNC_TURN, AXIS_JOY1_Z, BACKWARDS, 1.0f);
     axis(INPUT_FUNC_PITCH, AXIS_JOY1_R, BACKWARDS, 1.0f);
     static const bind_t buttons[] = {

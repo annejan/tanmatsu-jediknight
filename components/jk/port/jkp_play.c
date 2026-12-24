@@ -1,0 +1,183 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: MIT
+//
+// Script commands to play what is hard to reach by walking: every weapon,
+// Force power, item and enemy of the two games, and lines in the log that
+// show what they did. jkp_tour.c passes its unknown commands on to here.
+//
+//     at 50 give 140 1        an inventory bin gets this amount (items.dat has the numbers)
+//     at 50 arm 140           takes a weapon, as its key does, when the player has it
+//     at 50 power 39          chooses a Force power; the key f uses it
+//     at 50 item 41           chooses an item; the key u uses it
+//     at 50 spawn trooper 2   makes a thing, this far in front of the player; the one before it goes
+//     at 60 target NAME       a line with the thing of the last "spawn"
+//     at 50 near trooper 1    the player goes to the first thing of this template, and stands this far before it
+//     at 50 swim              the player goes to the first room that is full of water
+//     at 50 still 1           the enemies stand still (0: they move)
+//     at 60 bins NAME         a line with the bins that are not empty
+//     at 60 view NAME         a line with the camera, the colours and the player's rooms and flags
+//     at 60 count NAME trooper  a line with how many there are, how many live, and their health
+#include <stdlib.h>
+#include <string.h>
+
+#include "Devices/sithControl.h"
+#include "Engine/sithCamera.h"
+#include "Engine/sithCollision.h"
+#include "Gameplay/sithInventory.h"
+#include "Gameplay/sithPlayer.h"
+#include "General/stdHashtbl.h"
+#include "General/stdPalEffects.h"
+#include "Primitives/rdMatrix.h"
+#include "Primitives/rdVector.h"
+#include "World/sithSector.h"
+#include "World/sithTemplate.h"
+#include "World/sithThing.h"
+#include "World/sithWeapon.h"
+#include "globals.h"
+#include "jk.h"
+#include "jkp_internal.h"
+#include "jkp_port.h"
+
+static SithThing* template_of(const char* name) {
+    SithThing* found = sithTemplate_GetTemplate(name);
+    if (!found) jkp_log("script: no template %s", name);
+    return found;
+}
+
+static void put_player(SithThing* player, const rdVector3* position, SithSector* sector) {
+    if (player->attach_flags) sithThing_DetachThing(player);
+    player->position = *position;
+    rdVector_Zero3(&player->physicsParams.vel);
+    sithThing_SetSector(player, sector, 0);
+    sithCamera_Update(sithCamera_g_pCurCamera);
+}
+
+static SithThing* s_target;
+static uint32_t   s_target_is; // another thing can be in its place
+
+static bool target_there(void) { return s_target && s_target->type && s_target->signature == s_target_is; }
+
+static void spawn(SithThing* player, const char* name, float distance) {
+    SithThing* kind = template_of(name);
+    if (!kind) return;
+    if (target_there()) sithThing_DestroyThing(s_target);
+    rdVector3   place  = player->position;
+    rdVector_ScaleAdd3Acc(&place, &player->orient.lvec, distance);
+    SithSector* sector = sithCollision_FindSectorInRadius(player->sector, &player->position, &place, 0);
+    SithThing*  made   = sector ? sithThing_CreateThingAtPos(kind, &place, &player->orient, sector, NULL) : NULL;
+    s_target           = made;
+    s_target_is        = made ? made->signature : 0;
+    jkp_log("SPAWN %s: %s", name, made ? "made" : "no room");
+}
+
+static void target(SithThing* player, const char* label) {
+    SithThing* t = s_target;
+    if (!target_there()) jkp_log("TARGET %s: type 0 health 0.0 dead 1 gone", label);
+    else
+        jkp_log("TARGET %s: type %d health %.1f dead %d away %.2f thing %x actor %x ai %x", label, (int)t->type,
+                t->type == SITH_THING_ACTOR ? t->actorParams.health : 0.0f, (t->flags & SITH_TF_DEAD) != 0, rdVector_Dist3(&t->position, &player->position),
+                (unsigned)t->flags, t->type == SITH_THING_ACTOR ? (unsigned)t->actorParams.flags : 0, t->actor ? (unsigned)t->actor->flags : 0);
+}
+
+static void go_near(SithThing* player, const char* name, float distance) {
+    SithThing* kind = template_of(name);
+    for (int i = 0; kind && i <= sithWorld_g_pCurrentWorld->numThings; i++) {
+        SithThing* thing = &sithWorld_g_pCurrentWorld->aThings[i];
+        if (!thing->type || thing->pTemplate != kind || !thing->sector || thing == player) continue;
+        // On that side of it that has the most room, and the player looks at it.
+        for (int turn = 0; turn < 8; turn++) {
+            rdVector3 to = {0, turn * 45.0f, 0}, place = thing->position;
+            rdMatrix34 look;
+            rdMatrix_BuildRotate34(&look, &to);
+            rdVector_ScaleAdd3Acc(&place, &look.lvec, -distance);
+            SithSector* sector = sithCollision_FindSectorInRadius(thing->sector, &thing->position, &place, 0.05f);
+            if (!sector || !sithSector_FindSectorAtPos(sithWorld_g_pCurrentWorld, &place)) continue;
+            put_player(player, &place, sector);
+            rdMatrix_BuildRotate34(&player->orient, &to);
+            jkp_log("NEAR %s: thing %d", name, i);
+            return;
+        }
+    }
+    jkp_log("NEAR %s: none", name);
+}
+
+static void swim(SithThing* player) {
+    SithWorld* world = sithWorld_g_pCurrentWorld;
+    for (int i = 0; i < world->numSectors; i++) {
+        SithSector* sector = &world->aSectors[i];
+        rdVector3   middle = sector->center;
+        if (!(sector->flags & SITH_SECTOR_UNDERWATER) || sithSector_FindSectorAtPos(world, &middle) != sector) continue;
+        put_player(player, &middle, sector);
+        jkp_log("SWIM: sector %d of %d", i, world->numSectors);
+        return;
+    }
+    jkp_log("SWIM: no water in this level");
+}
+
+static void bins(SithThing* player, const char* label) {
+    char line[900];
+    int  at = 0;
+    for (int i = 0; i < SITHBIN_NUMBINS && at < (int)sizeof(line) - 24; i++) {
+        float amount = sithInventory_GetInventory(player, i);
+        if (amount) at += snprintf(line + at, sizeof(line) - at, " %d=%.4g%s", i, amount, sithInventory_IsInventoryActivated(player, i) ? "+" : "");
+    }
+    jkp_log("BINS %s:%s", label, at ? line : " none");
+}
+
+static void view(SithThing* player, const char* label) {
+    const stdPalEffect* e = &stdPalEffects_state.effect;
+    const SithCamera*   c = sithCamera_g_pCurCamera;
+    jkp_log("VIEW %s: camera %d focus %d fov %.2f filter %d,%d,%d tint %.2f,%.2f,%.2f add %d,%d,%d fade %.2f sector %x thing %x actor %x "
+            "physics %x speed %.3f sound %d",
+            label, c->type, c->pPrimaryFocusThing ? c->pPrimaryFocusThing->type : -1, c->rdCamera.fov, (int)e->filter.x, (int)e->filter.y, (int)e->filter.z,
+            e->tint.x, e->tint.y, e->tint.z, (int)e->add.x, (int)e->add.y, (int)e->add.z, e->fade, player->sector ? (unsigned)player->sector->flags : 0,
+            (unsigned)player->flags, (unsigned)player->actorParams.flags, (unsigned)player->physicsParams.flags,
+            rdVector_Len3(&player->physicsParams.vel), sithWorld_g_pCurrentWorld->numThings);
+}
+
+static void count(const char* label, const char* name) {
+    SithThing* kind   = template_of(name);
+    int        all    = 0, alive = 0;
+    float      health = 0;
+    for (int i = 0; kind && i <= sithWorld_g_pCurrentWorld->numThings; i++) {
+        SithThing* thing = &sithWorld_g_pCurrentWorld->aThings[i];
+        if (!thing->type || thing->pTemplate != kind) continue;
+        all++;
+        if (thing->type != SITH_THING_ACTOR || (thing->flags & SITH_TF_DEAD)) continue;
+        alive++;
+        health += thing->actorParams.health;
+    }
+    jkp_log("COUNT %s: %s all %d alive %d health %.1f", label, name, all, alive, health);
+}
+
+bool jkp_play_command(const char* command, const char* arg) {
+    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target"};
+    size_t                   n       = 0;
+    while (n < sizeof(names) / sizeof(names[0]) && strcmp(command, names[n])) n++;
+    if (n == sizeof(names) / sizeof(names[0])) return false;
+    SithThing* player = sithPlayer_g_pLocalPlayerThing;
+    if (!player || !player->actorParams.pPlayer || !sithWorld_g_pCurrentWorld) {
+        jkp_log("script: no game for %s", command);
+        return true;
+    }
+    char  first[40] = "", second[40] = "";
+    sscanf(arg, "%39s %39s", first, second);
+    const int   bin   = atoi(first);
+    const float value = second[0] ? jkp_atof(second) : 1.0f;
+    if (n < 4 && (bin < 0 || bin >= SITHBIN_NUMBINS)) return true;
+    switch (n) {
+    case 0: sithInventory_SetInventory(player, bin, value); break;
+    case 1: sithWeapon_SelectWeapon(player, bin, 0); break;
+    case 2: sithInventory_SetCurPower(player, bin); break;
+    case 3: sithInventory_SetCurrentItem(player, bin); break;
+    case 4: spawn(player, first, value); break;
+    case 5: go_near(player, first, value); break;
+    case 6: swim(player); break;
+    case 7: bins(player, first); break;
+    case 8: view(player, first); break;
+    case 9: count(first, second); break;
+    case 11: target(player, first); break;
+    case 10: g_debugmodeFlags = bin ? g_debugmodeFlags | DEBUGFLAG_NO_AI : g_debugmodeFlags & ~DEBUGFLAG_NO_AI; break;
+    }
+    return true;
+}

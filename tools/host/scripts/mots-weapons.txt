@@ -1,0 +1,9 @@
+# level s1l1_RebelBase.jkl
+# All weapons and both ways to fire them, on troopers who stand still.
+at 5 console statuesque
+at +1 console diediedie
+at +1 console gimmestuff
+at +1 console boinga
+at +1 look 0 0
+at +10 bins all
+at +1 shot w_start

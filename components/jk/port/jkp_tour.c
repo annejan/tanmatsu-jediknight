@@ -92,7 +92,7 @@ bool jkp_files_command(const char* command, const char* arg) {
         if (sscanf(arg, "%47s %31s", name, value) == 2) sithCvar_SetFromString(name, value);
         jkPlayer_WriteConf(jkPlayer_playerShortName);
         jkp_log("CVAR %s", arg);
-    } else return false;
+    } else return jkp_play_command(command, arg);
     return true;
 }
 

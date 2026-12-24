@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include "Engine/rdroid.h"
+#include "General/stdPalEffects.h"
 #include "Main/jkGame.h"
 #include "Platform/std3D.h"
 #include "Platform/stdControl.h"
@@ -124,6 +125,25 @@ static const uint8_t* brighter(const uint8_t* rgb) {
     return out;
 }
 
+// The game's effects on the whole picture: the red view of the scope, the flash
+// of a hit or of something found, blindness, the fade at a level's end.
+// jkGame_Update() writes the level's colours over what the engine makes of them.
+// Only in Mysteries of the Sith, whose scope and Force powers need them: Jedi
+// Knight was played and liked without.
+static const uint8_t* affected(const uint8_t* rgb) {
+    static uint8_t      out[768];
+    const stdPalEffect* e      = &stdPalEffects_state.effect;
+    const bool          filter = e->filter.x || e->filter.y || e->filter.z, add = e->add.x || e->add.y || e->add.z;
+    const bool          tint = e->tint.x != 0.0f || e->tint.y != 0.0f || e->tint.z != 0.0f;
+    if (!jkp_config.mots || (!filter && !tint && !add && e->fade >= 1.0f)) return rgb;
+    memcpy(out, rgb, sizeof(out));
+    if (filter) stdPalEffects_ApplyFilter((rdColor24*)out, e->filter.x, e->filter.y, e->filter.z);
+    if (tint) stdPalEffects_ApplyTint((rdColor24*)out, e->tint.x, e->tint.y, e->tint.z);
+    if (add) stdPalEffects_ApplyAdd((rdColor24*)out, e->add.x, e->add.y, e->add.z);
+    if (e->fade < 1.0f) stdPalEffects_ApplyFade((rdColor24*)out, e->fade);
+    return out;
+}
+
 static void show(const char* shot) {
     if (!jkGame_isDDraw) { // a menu or a film
         const uint8_t* film = jkp_film_colours();
@@ -134,7 +154,7 @@ static void show(const char* shot) {
     if (!Video_menuBuffer.surface_lock_alloc) return;
     const uint8_t* rgb = (const uint8_t*)stdDisplay_masterPalette;
     int            w = Video_menuBuffer.format.width, h = Video_menuBuffer.format.height;
-    if (jkGame_isDDraw) rgb = brighter(rgb);
+    if (jkGame_isDDraw) rgb = brighter(affected(rgb));
     if (shot) jkp_shot(shot, (const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
     else jkp_show((const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
 }

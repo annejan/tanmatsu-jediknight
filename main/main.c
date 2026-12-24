@@ -177,7 +177,7 @@ void app_main(void) {
     }
 
     static char missing[640];
-    if (jkp_missing_data(JKP_GAME_DIR, missing, sizeof(missing))) {
+    if (jkp_missing_data(JKP_GAME_DIR, false, missing, sizeof(missing))) {
         fatal_message(missing);
         return;
     }
