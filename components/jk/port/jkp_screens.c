@@ -601,6 +601,9 @@ void jkp_default_save(uint16_t* name, int size, int saves) {
 const char* jkp_item_name(int type) {
     static const char* const names[] = {"Bacta tank", "IR goggles", "Field light", "Imperial key", "Wrench", "Data disk",
                                         "Red key", "Blue key", "Yellow key", "Blue wrench", "Yellow wrench", "Green key"};
+    static const char* const mots[] = {"Tusken clothing", "Heavy explosives", "The holocron", "Droid arm", "Pry bar", "Radio"};
+    if (Main_bMotsCompat && type == 43) return "Jail key";
+    if (Main_bMotsCompat && type >= 52 && type < 58) return mots[type - 52];
     return type >= 40 && type < 52 ? names[type - 40] : sithInventory_g_aTypes[type].fpath;
 }
 

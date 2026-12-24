@@ -8,7 +8,7 @@
 A script's "at N player NAME" writes a line about the player to the log. Its
 lines "expect <condition>" compare them: turned.yaw > start.yaw + 20. The
 engine passes over these lines. "log('text')" is true when the log has it.
-The players and saved games go to a folder that is thrown away.
+With the data of Mysteries of the Sith it plays mots-input-*.txt. The players and saved games go to a folder that is thrown away.
 """
 import os
 import re
@@ -39,7 +39,7 @@ def play(script, data):
             os.symlink(data / part, Path(folder, part))
         # The name that a level without menus plays with.
         os.makedirs(Path(folder, "player/ServerDed"))
-        done = subprocess.run([GAME, folder, script, "01narshadda.jkl"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
+        done = subprocess.run([GAME, folder, script, "s1l1_rebelbase.jkl" if MOTS else "01narshadda.jkl"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120,
                               cwd=os.environ.get("SHOTS", folder))
     log = done.stdout.decode("latin-1")
     names = {"log": lambda text: text in log, "abs": abs}
@@ -67,5 +67,6 @@ def play(script, data):
 
 
 data = Path(sys.argv[1]).resolve()
-scripts = [Path(name).resolve() for name in sys.argv[2:]] or sorted((HOST / "scripts").glob("input-*.txt"))
+MOTS = (data / "resource/JKMRES.GOO").exists()
+scripts = [Path(name).resolve() for name in sys.argv[2:]] or sorted((HOST / "scripts").glob("mots-input-*.txt" if MOTS else "input-*.txt"))
 sys.exit(0 if all([play(script, data) for script in scripts]) else 1)

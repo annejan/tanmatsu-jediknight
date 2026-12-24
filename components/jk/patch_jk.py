@@ -186,11 +186,16 @@ PATCHES = {
         ("        jkGuiMain_elements[0].rect.y = 160;\n        jkGuiMain_elements[1].rect.y = 220;\n        jkGuiMain_elements[2].rect.y = 280;\n",
          "        jkGuiMain_elements[8].bIsVisible = jkGuiMain_elements[9].bIsVisible = 0;\n"
          "        jkGuiMain_elements[0].rect.y = 190;\n        jkGuiMain_elements[1].rect.y = 220;\n        jkGuiMain_elements[2].rect.y = 255;\n"),
+        ("        jkGuiMain_elements[0].rect.y = 160+25;\n        jkGuiMain_elements[1].rect.y = 220+25;\n        jkGuiMain_elements[2].rect.y = 280+25;\n",
+         "        jkGuiMain_elements[8].bIsVisible = jkGuiMain_elements[9].bIsVisible = 0;\n"
+         "        jkGuiMain_elements[0].rect.y = 210;\n        jkGuiMain_elements[1].rect.y = 220+25;\n        jkGuiMain_elements[2].rect.y = 275;\n"),
     ],
     "Gui/jkGUISound.c": [
         # 0.6 is a little less as a float: each OK on this page took one off the volumes.
         ("(__int64)(jkGuiSound_musicVolume * 100.0)", "(__int64)(jkGuiSound_musicVolume * 100.0 + 0.5)"),
         ("(__int64)(jkGuiSound_sfxVolume * 100.0)", "(__int64)(jkGuiSound_sfxVolume * 100.0 + 0.5)"),
+        # Mysteries of the Sith took this line away; its sounds are the small ones.
+        ("    jkGuiSound_elements[8].wstr = v0;\n", "    jkGuiSound_elements[8].wstr = Main_bMotsCompat ? NULL : v0;\n"),
         # Without SDL these are written only when the program is shut down, which this one never is.
         ("        sithSoundMixer_UpdateMusicVolume(jkGuiSound_musicVolume);\n        stdSound_SetMenuVolume(jkGuiSound_sfxVolume);\n    }\n",
          "        sithSoundMixer_UpdateMusicVolume(jkGuiSound_musicVolume);\n        stdSound_SetMenuVolume(jkGuiSound_sfxVolume);\n"

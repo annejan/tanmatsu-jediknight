@@ -1,0 +1,170 @@
+== start
+MENU New Player:  (field)
+NO ESCAPE from this menu
+STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
+MENU Single Player: Single Player
+STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
+MENU Single Player: New Game
+STATE single: gui 3 depth 1 focus 2 'New Game' value 3 level -
+STATE level: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+STATE play: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+MENU Objectives: Return To Game
+STATE esc: gui 6 depth 1 focus 3 'Return To Game' value 3 level s1l1_rebelbase.jkl
+exit 0
+== main
+MENU New Player:  (field)
+NO ESCAPE from this menu
+STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
+MENU Single Player: Single Player
+STATE main: gui 3 depth 1 focus 3 'Players' value 3 level -
+MENU Players:  (field)
+STATE players: gui 3 depth 1 focus 2 '' value 0 level -
+STATE players2: gui 3 depth 1 focus 4 'New Player' value 3 level -
+MENU Single Player: Players
+STATE main2: gui 3 depth 1 focus 3 'Players' value 3 level -
+STATE credits: gui 13 depth 0 focus -1 '' value 0 level -
+MENU Single Player: Credits
+STATE aftercredits: gui 3 depth 1 focus 6 'Credits' value 3 level -
+STATE quitbutton: gui 3 depth 1 focus 2 'Quit' value 3 level -
+MENU Quit Mysteries of the Sith: Yes
+STATE quit: gui 3 depth 1 focus 2 'Yes' value 3 level -
+MENU Single Player: Quit
+STATE stay: gui 3 depth 1 focus 2 'Quit' value 3 level -
+MENU Quit Mysteries of the Sith: Yes
+exit 0
+== setup
+MENU New Player:  (field)
+NO ESCAPE from this menu
+STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
+MENU Single Player: Single Player
+MENU General options: General
+STATE setup: gui 3 depth 1 focus 2 'General' value 3 level -
+MENU Display subtitles during the video sequences?: Enable full subtitles on cutscenes
+STATE general: gui 3 depth 1 focus 7 'Enable full subtitles on cutscenes' value 0 level -
+MENU Sets physics delta to the render framerate instead of 150Hz?: Restore inconsistent physics
+STATE advanced: gui 3 depth 1 focus 9 'Restore inconsistent physics' value 0 level -
+MENU Setup: Advanced
+MENU General options: General
+MENU Automatically aim at enemies?: Enable auto-aiming
+STATE gameplay: gui 3 depth 1 focus 7 'Enable auto-aiming' value 1 level -
+MENU Gameplay options: Gameplay
+MENU Set volume of music during the game: 
+STATE sound: gui 3 depth 1 focus 10 '' value 100 level -
+MENU Set volumes for music and sound effects: Sound
+MENU Set keyboard controls: Keyboard
+STATE controls: gui 3 depth 1 focus 7 'Keyboard' value 3 level -
+MENU Lists each action in the game, and what control activates it:  (field)
+STATE keyboard: gui 3 depth 1 focus 12 '' value 0 level -
+MENU Rebind A Key: Yes
+STATE bound: gui 3 depth 2 focus 2 'Yes' value 3 level -
+STATE taken: gui 3 depth 1 focus 12 '' value 0 level -
+STATE unbound: gui 3 depth 1 focus 12 '' value 0 level -
+MENU Restore Defaults: Yes
+STATE defaults: gui 3 depth 2 focus 2 'Yes' value 3 level -
+STATE restored: gui 3 depth 1 focus 17 'Restore Defaults' value 3 level -
+MENU Set keyboard controls: Keyboard
+MENU Lists each action in the game, and what control activates it:  (field)
+STATE mouse: gui 3 depth 1 focus 11 '' value 0 level -
+MENU Set mouse controls: Mouse
+MENU Lists each action in the game, and what control activates it:  (field)
+STATE joystick: gui 3 depth 1 focus 11 '' value 0 level -
+MENU Set joystick controls: Joystick
+MENU Allow dynamic control of your view with the look controls: Free look (mouse look) always on
+STATE options: gui 3 depth 1 focus 11 'Free look (mouse look) always on' value 4 level -
+MENU Save Control Configuration:  (field)
+STATE saveset: gui 3 depth 1 focus 2 '' value 64 level -
+MENU Save the current control configuration to a file: Save Configuration
+MENU Load Control Configuration:  (field)
+STATE loadset: gui 3 depth 1 focus 4 '' value 0 level -
+MENU Load a completely new control configuration from a file: Load Configuration
+MENU Set control options: Options
+MENU Configure keyboard, mouse, and joystick: Controls
+MENU Single Player: Setup
+STATE main: gui 3 depth 1 focus 5 'Setup' value 3 level -
+exit 0
+== mouse
+MENU New Player:  (field)
+NO ESCAPE from this menu
+STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
+MENU Single Player: Single Player
+STATE over: gui 3 depth 1 focus 0 'Single Player' value 3 level -
+MENU Single Player: New Game
+STATE single: gui 3 depth 1 focus 2 'New Game' value 3 level -
+STATE pointer: gui 3 depth 1 focus -1 '' value 0 level -
+STATE key: gui 3 depth 1 focus 2 'New Game' value 3 level -
+MENU Single Player: Single Player
+STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
+exit 0
+== game
+MENU New Player:  (field)
+NO ESCAPE from this menu
+STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
+MENU Single Player: Single Player
+MENU Single Player: New Game
+MENU Objectives: Return To Game
+STATE esc: gui 6 depth 1 focus 3 'Return To Game' value 3 level s1l1_rebelbase.jkl
+MENU Objectives: 
+STATE objectives: gui 6 depth 1 focus 4 '' value 20 level s1l1_rebelbase.jkl
+MENU Objectives: Objectives
+MENU : 
+STATE map: gui 6 depth 1 focus 14 '' value 20 level s1l1_rebelbase.jkl
+MENU Objectives: Map
+MENU Player: Ok
+STATE powers: gui 6 depth 1 focus 25 'Ok' value 3 level s1l1_rebelbase.jkl
+MENU Objectives: Jedi Powers
+STATE back: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+MENU Objectives: Return To Game
+MENU Save Game:  (field)
+STATE save: gui 6 depth 1 focus 2 'Save 1' value 100 level s1l1_rebelbase.jkl
+STATE saved: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+MENU Objectives: Return To Game
+MENU Load Game:  (field)
+STATE load: gui 6 depth 1 focus 4 '' value 0 level s1l1_rebelbase.jkl
+STATE loaded: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+MENU Objectives: Return To Game
+MENU Restart Mission: Yes
+STATE restart: gui 6 depth 1 focus 2 'Yes' value 3 level s1l1_rebelbase.jkl
+STATE again: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+STATE dead: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+STATE alive: gui 5 depth 0 focus -1 '' value 0 level s1l1_rebelbase.jkl
+MENU Objectives: Return To Game
+MENU Abort Game: Yes
+STATE abort: gui 6 depth 1 focus 2 'Yes' value 3 level s1l1_rebelbase.jkl
+MENU Single Player: Single Player
+STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
+STATE credits: gui 13 depth 0 focus -1 '' value 0 level -
+MENU Single Player: Credits
+STATE aftergame: gui 3 depth 1 focus 6 'Credits' value 3 level -
+exit 0
+== end
+MENU New Player:  (field)
+NO ESCAPE from this menu
+STATE start: gui 3 depth 1 focus 3 'Player' value 16 level -
+MENU Single Player: Single Player
+MENU Single Player: New Game
+MENU Player: Ok
+STATE tally: gui 9 depth 1 focus 6 'Ok' value 3 level -
+MENU Jump: 
+STATE stars: gui 9 depth 1 focus 3 '' value 9 level -
+STATE star: gui 9 depth 1 focus 3 '' value 9 level -
+STATE down: gui 9 depth 1 focus 4 '' value 11 level -
+STATE push: gui 9 depth 1 focus 7 '' value 14 level -
+STATE tier2: gui 9 depth 1 focus 8 '' value 13 level -
+STATE ok: gui 9 depth 1 focus 25 'Ok' value 3 level -
+STATE reset: gui 9 depth 1 focus 26 'Reset' value 3 level -
+STATE quitbutton: gui 9 depth 1 focus 27 'Quit' value 3 level -
+MENU Abort Game: Yes
+STATE quit: gui 9 depth 1 focus 2 'Yes' value 3 level -
+MENU Player: Quit
+MENU Abort Game: Yes
+STATE quit2: gui 9 depth 1 focus 2 'Yes' value 3 level -
+MENU Player: Quit
+STATE level2: gui 5 depth 0 focus -1 '' value 0 level s1l2_astcrust.jkl
+MENU Player: Ok
+STATE tally2: gui 9 depth 1 focus 6 'Ok' value 3 level -
+MENU Jump: 
+STATE stars2: gui 9 depth 1 focus 3 '' value 9 level -
+MENU Abort Game: Yes
+MENU Single Player: Single Player
+STATE main: gui 3 depth 1 focus 0 'Single Player' value 3 level -
+exit 0

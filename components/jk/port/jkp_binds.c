@@ -25,8 +25,12 @@ typedef struct {
     uint16_t key;
 } bind_t;
 
+// Mysteries of the Sith's engine turns the steps to the side round (sithControl.c).
+static int slide(int flags) { return Main_bMotsCompat ? flags ^ BACKWARDS : flags; }
+
 static void bind_all(const bind_t* binds, int count) {
-    for (int i = 0; i < count; i++) sithControl_BindControl(binds[i].function, binds[i].key, binds[i].flags);
+    for (int i = 0; i < count; i++)
+        sithControl_BindControl(binds[i].function, binds[i].key, binds[i].function == INPUT_FUNC_SLIDE ? slide(binds[i].flags) : binds[i].flags);
 }
 #define BIND_ALL(list) bind_all(list, sizeof(list) / sizeof(list[0]))
 
@@ -104,6 +108,26 @@ void jkp_bind_keyboard(void) {
         {INPUT_FUNC_CENTER, 0, DIK_NUMPAD5},
     };
     BIND_ALL(keys);
+    if (!Main_bMotsCompat) return;
+    // Mysteries of the Sith has 17 powers; F5 to F8 have the first four. Here
+    // each of the others has a key too, of those that Jedi Knight leaves free.
+    static const bind_t powers[] = {
+        {INPUT_FUNC_ACTIVATE4, 0, DIK_H},          // healing
+        {INPUT_FUNC_ACTIVATE5, 0, DIK_M},          // persuasion
+        {INPUT_FUNC_ACTIVATE6, 0, DIK_B},          // blinding
+        {INPUT_FUNC_ACTIVATE7, 0, DIK_COMMA},      // absorb
+        {INPUT_FUNC_ACTIVATE8, 0, DIK_PERIOD},     // protection
+        {INPUT_FUNC_ACTIVATE9, 0, DIK_K},          // grip
+        {INPUT_FUNC_ACTIVATE10, 0, DIK_BACKSLASH}, // destruction
+        {INPUT_FUNC_ACTIVATE11, 0, DIK_END},       // deadly sight: Fn + Right
+        {INPUT_FUNC_ACTIVATE12, 0, DIK_SLASH},     // farsight
+        {INPUT_FUNC_ACTIVATE13, 0, DIK_N},         // projection
+        {INPUT_FUNC_ACTIVATE14, 0, DIK_J},         // saber throw
+        {INPUT_FUNC_ACTIVATE15, 0, DIK_P},         // push
+        {INPUT_FUNC_ACTIVATE16, 0, DIK_F12},       // chain lightning: Fn + F6
+        {INPUT_FUNC_USELASTSELECTED, 0, DIK_DELETE}, // the power or item that was chosen last: Fn + Backspace
+    };
+    BIND_ALL(powers);
 }
 
 void jkp_bind_mouse(void) {
@@ -124,7 +148,7 @@ void jkp_bind_mouse(void) {
 // Start opens the menu and is not here (jkp_input.c).
 void jkp_bind_pad(void) {
     axis(INPUT_FUNC_FORWARD, AXIS_JOY1_Y, BACKWARDS, 1.0f);
-    axis(INPUT_FUNC_SLIDE, AXIS_JOY1_X, 0, 1.0f);
+    axis(INPUT_FUNC_SLIDE, AXIS_JOY1_X, slide(0), 1.0f);
     axis(INPUT_FUNC_TURN, AXIS_JOY1_Z, BACKWARDS, 1.0f);
     axis(INPUT_FUNC_PITCH, AXIS_JOY1_R, BACKWARDS, 1.0f);
     static const bind_t buttons[] = {
@@ -134,7 +158,6 @@ void jkp_bind_pad(void) {
         {INPUT_FUNC_ACTIVATE, 0, KEY_JOY1_B4},         // Y
         {INPUT_FUNC_MAP, 0, KEY_JOY1_B5},              // Back
         {INPUT_FUNC_CENTER, 0, KEY_JOY1_B8},           // left stick
-        {INPUT_FUNC_SELECT0, 0, KEY_JOY1_B9},          // right stick: lightsaber
         {INPUT_FUNC_PREVWEAPON, 0, KEY_JOY1_B10},      // left shoulder
         {INPUT_FUNC_NEXTWEAPON, 0, KEY_JOY1_B11},      // right shoulder
         {INPUT_FUNC_FIRE2, 0, KEY_JOY1_B16},           // left trigger
@@ -145,6 +168,8 @@ void jkp_bind_pad(void) {
         {INPUT_FUNC_NEXTSKILL, 0, KEY_JOY1_HRIGHT},
     };
     BIND_ALL(buttons);
+    // The right stick: the lightsaber, which has another number in each game.
+    sithControl_BindControl(Main_bMotsCompat ? INPUT_FUNC_SELECT1 : INPUT_FUNC_SELECT0, KEY_JOY1_B9, 0);
 }
 
 // After a player's own controls were read. A player from a PC knows nothing

@@ -10,6 +10,12 @@ HEADER_AFTER = {
 }
 
 PATCHES = {
+    "Gui/jkGUIKeyboard.c": [
+        # The names of the weapons in Mysteries of the Sith are too long for the place of the first column.
+        ("    jkGuiKeyboard_aElements[12].selectedTextEntry = 0;\n    jkGui_sub_412E20(",
+         "    jkGuiKeyboard_aElements[12].selectedTextEntry = 0;\n"
+         "    jkGuiKeyboard_listbox_paddings[0] = Main_bMotsCompat ? 205 : 170;\n    jkGui_sub_412E20("),
+    ],
     "Gui/jkGUIJoystick.c": [
         ("static int32_t jkGuiJoystick_bIsCapturingInputs;", "int32_t jkGuiJoystick_bIsCapturingInputs;"),
         # "Configure" opens the control panel of Windows.
