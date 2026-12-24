@@ -98,6 +98,7 @@ void jkp_menu_opened(struct jkGuiMenu* menu); // chooses the first focus
 void jkp_menu_forget(void);                  // the game goes on: the next menu starts at its first item
 void jkp_message_box(const uint16_t* text, const uint16_t* caption);
 const char* jkp_item_name(int type);
+const uint16_t* jkp_message_break(const uint16_t* text, uint16_t line[128]); // jkp_message.c
 void jkp_film_missing(const char* path);
 void jkp_engine_error(const char* text) __attribute__((noreturn));
 void jkp_default_player(uint16_t* name, int size);

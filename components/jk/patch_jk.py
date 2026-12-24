@@ -230,6 +230,13 @@ PATCHES = {
         ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
          "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
     ],
+    "Main/jkDev.c": [
+        # A long message goes on in the next line (jkp_message.c).
+        ("    v1 = jkDev_log_55A4A4;\n    if ( jkDev_log_55A4A4 >= 5 )\n    {\n        v2 = 0;\n        v3 = 0;\n        while ( jkDev_aEntries[v3].timeMsExpiration == -1 )\n",
+         "    if ( Main_bMotsCompat )\n    {\n        char16_t line[128];\n        const char16_t *rest = jkp_message_break(str, line);\n        if ( rest )\n        {\n"
+         "            jkDev_PrintUniString(line);\n            return jkDev_PrintUniString(rest);\n        }\n    }\n"
+         "    v1 = jkDev_log_55A4A4;\n    if ( jkDev_log_55A4A4 >= 5 )\n    {\n        v2 = 0;\n        v3 = 0;\n        while ( jkDev_aEntries[v3].timeMsExpiration == -1 )\n"),
+    ],
     "Gameplay/sithInventory.c": [
         ("    jkDev_DebugLog(sithInventory_g_aTypes[typeId].fpath);\n", "    jkDev_DebugLog(jkp_item_name(typeId));\n"),
     ],
@@ -304,7 +311,7 @@ PATCHES = {
 # Files that need the port's header.
 HEADER_AFTER = {
     "Devices/sithSound.c", "Gui/jkGUIDialog.c", "Gui/jkGUIMain.c", "Gui/jkGUIRend.c", "Gui/jkGUIPlayer.c", "Gui/jkGUISaveLoad.c", "jk.c", "Gameplay/sithInventory.c",
-    "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
+    "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c", "Main/jkDev.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }
 

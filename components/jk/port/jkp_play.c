@@ -14,6 +14,7 @@
 //     at 50 near trooper 1    the player goes to the first thing of this template, and stands this far before it
 //     at 50 swim              the player goes to the first room that is full of water
 //     at 50 still 1           the enemies stand still (0: they move)
+//     at 50 say COG_61104     a message, from the game's own texts
 //     at 60 bins NAME         a line with the bins that are not empty
 //     at 60 view NAME         a line with the camera, the colours and the player's rooms and flags
 //     at 60 count NAME trooper  a line with how many there are, how many live, and their health
@@ -27,6 +28,8 @@
 #include "Gameplay/sithPlayer.h"
 #include "General/stdHashtbl.h"
 #include "General/stdPalEffects.h"
+#include "General/stdStrTable.h"
+#include "Main/jkDev.h"
 #include "Primitives/rdMatrix.h"
 #include "Primitives/rdVector.h"
 #include "World/sithSector.h"
@@ -150,8 +153,14 @@ static void count(const char* label, const char* name) {
     jkp_log("COUNT %s: %s all %d alive %d health %.1f", label, name, all, alive, health);
 }
 
+static void say(const char* name) {
+    const char16_t* text = stdStrTable_GetValue(&jkCog_strings, name);
+    if (text) jkDev_PrintUniString(text);
+    else jkp_log("script: no text %s", name);
+}
+
 bool jkp_play_command(const char* command, const char* arg) {
-    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target"};
+    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target", "say"};
     size_t                   n       = 0;
     while (n < sizeof(names) / sizeof(names[0]) && strcmp(command, names[n])) n++;
     if (n == sizeof(names) / sizeof(names[0])) return false;
@@ -176,6 +185,7 @@ bool jkp_play_command(const char* command, const char* arg) {
     case 7: bins(player, first); break;
     case 8: view(player, first); break;
     case 9: count(first, second); break;
+    case 12: say(first); break;
     case 11: target(player, first); break;
     case 10: g_debugmodeFlags = bin ? g_debugmodeFlags | DEBUGFLAG_NO_AI : g_debugmodeFlags & ~DEBUGFLAG_NO_AI; break;
     }
