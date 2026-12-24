@@ -14,6 +14,8 @@
 //     at 50 near trooper 1    the player goes to the first thing of this template, and stands this far before it
 //     at 50 swim              the player goes to the first room that is full of water
 //     at 50 still 1           the enemies stand still (0: they move)
+//     at 50 cog s1l3_cameraviewswitch.cog 1 0  the player does this (1: uses it, 14: touches it; SITH_MESSAGE)
+//                             to the first (0) surface or thing of the level's first cog with this script
 //     at 50 say COG_61104     a message, from the game's own texts
 //     at 60 bins NAME         a line with the bins that are not empty
 //     at 60 view NAME         a line with the camera, the colours and the player's rooms and flags
@@ -21,9 +23,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "Cog/sithCog.h"
 #include "Devices/sithControl.h"
 #include "Engine/sithCamera.h"
 #include "Engine/sithCollision.h"
+#include "Engine/sithPhysics.h"
 #include "Gameplay/sithInventory.h"
 #include "Gameplay/sithPlayer.h"
 #include "General/stdHashtbl.h"
@@ -52,6 +56,7 @@ static void put_player(SithThing* player, const rdVector3* position, SithSector*
     player->position = *position;
     rdVector_Zero3(&player->physicsParams.vel);
     sithThing_SetSector(player, sector, 0);
+    if (player->physicsParams.flags & SITH_PF_FLOORSTICK) sithPhysics_FindFloor(player, 1);
     sithCamera_Update(sithCamera_g_pCurCamera);
 }
 
@@ -93,6 +98,7 @@ static void go_near(SithThing* player, const char* name, float distance) {
             rdMatrix34 look;
             rdMatrix_BuildRotate34(&look, &to);
             rdVector_ScaleAdd3Acc(&place, &look.lvec, -distance);
+            place.z += 0.08f; // a thing on the floor can be lower than the player is high
             SithSector* sector = sithCollision_FindSectorInRadius(thing->sector, &thing->position, &place, 0.05f);
             if (!sector || !sithSector_FindSectorAtPos(sithWorld_g_pCurrentWorld, &place)) continue;
             put_player(player, &place, sector);
@@ -153,6 +159,28 @@ static void count(const char* label, const char* name) {
     jkp_log("COUNT %s: %s all %d alive %d health %.1f", label, name, all, alive, health);
 }
 
+static void act(SithThing* player, const char* name, int message, int skip) {
+    const SithCogScript* script = stdHashtbl_Find(sithCog_g_pHashtable, name);
+    SithWorld*           world  = sithWorld_g_pCurrentWorld;
+    const sithCog*       cog    = NULL;
+    for (int i = 0; i < world->numCogs && !cog; i++)
+        if (script && world->aCogs[i].pScript == script) cog = &world->aCogs[i];
+    for (int i = 0; cog && i < sithCog_numSurfaceLinks; i++) {
+        if (sithCog_aSurfaceLinks[i].cog != cog || skip-- > 0) continue;
+        jkp_log("COG %s: message %d from surface %d", name, message, (int)(sithCog_aSurfaceLinks[i].surface - world->surfaces));
+        sithCog_SurfaceSendMessage(sithCog_aSurfaceLinks[i].surface, player, message);
+        return;
+    }
+    for (int i = 0; cog && i < sithCog_numThingLinks; i++) {
+        SithThing* thing = sithCog_aThingLinks[i].thing;
+        if (sithCog_aThingLinks[i].cog != cog || !thing || skip-- > 0) continue;
+        jkp_log("COG %s: message %d from thing %d", name, message, (int)thing->idx);
+        sithCog_ThingSendMessage(thing, player, message);
+        return;
+    }
+    jkp_log("COG %s: %s", name, cog ? "nothing to use" : "not in this level");
+}
+
 static void say(const char* name) {
     const char16_t* text = stdStrTable_GetValue(&jkCog_strings, name);
     if (text) jkDev_PrintUniString(text);
@@ -160,7 +188,7 @@ static void say(const char* name) {
 }
 
 bool jkp_play_command(const char* command, const char* arg) {
-    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target", "say"};
+    static const char* const names[] = {"give", "arm", "power", "item", "spawn", "near", "swim", "bins", "view", "count", "still", "target", "say", "cog"};
     size_t                   n       = 0;
     while (n < sizeof(names) / sizeof(names[0]) && strcmp(command, names[n])) n++;
     if (n == sizeof(names) / sizeof(names[0])) return false;
@@ -170,7 +198,8 @@ bool jkp_play_command(const char* command, const char* arg) {
         return true;
     }
     char  first[40] = "", second[40] = "";
-    sscanf(arg, "%39s %39s", first, second);
+    int   link = 0;
+    sscanf(arg, "%39s %39s %d", first, second, &link);
     const int   bin   = atoi(first);
     const float value = second[0] ? jkp_atof(second) : 1.0f;
     if (n < 4 && (bin < 0 || bin >= SITHBIN_NUMBINS)) return true;
@@ -185,6 +214,7 @@ bool jkp_play_command(const char* command, const char* arg) {
     case 7: bins(player, first); break;
     case 8: view(player, first); break;
     case 9: count(first, second); break;
+    case 13: act(player, first, second[0] ? atoi(second) : SITH_MESSAGE_ACTIVATE, link); break;
     case 12: say(first); break;
     case 11: target(player, first); break;
     case 10: g_debugmodeFlags = bin ? g_debugmodeFlags | DEBUGFLAG_NO_AI : g_debugmodeFlags & ~DEBUGFLAG_NO_AI; break;

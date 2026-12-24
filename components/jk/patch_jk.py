@@ -230,6 +230,15 @@ PATCHES = {
         ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
          "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
     ],
+    "Main/jkHudCameraView.c": [
+        # The corners of the security camera's picture are made for 640x480: they were half outside this one.
+        ('#include "jkHudCameraView.h"\n', '#include "jkHudCameraView.h"\n#include "General/stdMath.h"\n'),
+        ("        pBmIter++;\n        \n        if (pBmIter >= &jkHudCameraView_aBitmaps[4]) {\n",
+         "        if (*pBmIter->pBitmap) {\n            const tRasterInfo* size = &(*(*pBmIter->pBitmap)->mipSurfaces)->format;\n"
+         "            pBmIter->unk4 = stdMath_ClampInt((int)pBmIter->unk4, 0, iVar1 - (int)size->width);\n"
+         "            pBmIter->unk5 = stdMath_ClampInt((int)pBmIter->unk5, 0, iVar2 - (int)size->height);\n        }\n"
+         "        pBmIter++;\n        \n        if (pBmIter >= &jkHudCameraView_aBitmaps[4]) {\n"),
+    ],
     "Main/jkDev.c": [
         # A long message goes on in the next line (jkp_message.c).
         ("    v1 = jkDev_log_55A4A4;\n    if ( jkDev_log_55A4A4 >= 5 )\n    {\n        v2 = 0;\n        v3 = 0;\n        while ( jkDev_aEntries[v3].timeMsExpiration == -1 )\n",
