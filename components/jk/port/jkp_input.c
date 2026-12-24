@@ -75,7 +75,7 @@ static void let_go(void) {
 static void message(UINT msg, WPARAM w) { Window_msg_main_handler(g_hWnd, msg, w, 0); }
 
 // The controls' screens wait for the key or button to use: it is an answer,
-// not a command. They read it as the game does.
+// not a command. They read it as the game does, Escape too.
 static bool capturing(void) { return jkGuiKeyboard_bOnceIdk || jkGuiJoystick_bIsCapturingInputs; }
 
 // The characters of a US keyboard, by key code. Both keyboards have these keys.
@@ -94,7 +94,7 @@ static void on_char(int c) {
 
 static void on_key(int key, bool down) {
     if (!key_change(key, down)) return;
-    if (capturing() && key != DIK_ESCAPE) return;
+    if (capturing()) return;
     // For menus and text the three space bars are one.
     if (key == JKP_KEY_SPACE_LEFT || key == JKP_KEY_SPACE_RIGHT) key = DIK_SPACE;
     const int         c = down ? char_of_key(key) : 0; // before a menu opens in the next lines
