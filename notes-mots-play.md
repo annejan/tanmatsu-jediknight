@@ -5,7 +5,7 @@ What was done on branch m-play, on the PC (32-bit build). Nothing here ran on th
 ## Run the tests
 
     tools/host/check_mots.py <data folder of MotS> [script ...]                                     about 6 s
-    tools/host/check_mots.py --game build/host-asan/jediknight <data folder>                        about 90 s
+    tools/host/check_mots.py --game build/host-asan/jediknight <data folder>                        about 20 s
     SHOTS=<folder> tools/host/check_mots.py ...                                                      keeps pictures and logs
 
 14 scripts `tools/host/scripts/mots-*.txt`, 299 conditions: weapons, Force powers, items, scope, cannon, cameras, swimming, doors,
@@ -33,7 +33,7 @@ it is, because the human knows and likes the game as it is. To have it there too
 **What is in view** (`jkp_seen.c`). The engine enters a room again for every way that leads to it. The third walk from a room cannot change anything
 when two walks before had frames at least as big and were not stopped by a room that is not on the way now. Those are left out.
 Proof: 14,519 views in 26 levels of both games (100 rooms of each, 6 directions; fewer where a room ends the level or kills) have the same rooms in the same order with
-the same frames, and the same picture checksums. Most openings for one picture: before 183,652, after 4,963 (s4l3); in mots-seen.txt 26,752, after 5,569 or less. Jedi Knight's most is 8,859
+the same frames, and the same picture checksums. Most openings for one picture: before 183,652, after 4,963 (s4l3); in mots-seen.txt 26,752, after 3,241. Jedi Knight's most is 8,859
 (15maw) and stays, as the short way is on in MotS only; `jkp_seen_on = 1` would bring 15maw to 4,491 with the same pictures.
 
 ## Memory (tour, PC)
