@@ -84,7 +84,7 @@ void jkp_pump(void);                     // engine side: moves the events into t
 #define JKP_MENU_WIDTH  640
 #define JKP_MENU_HEIGHT 480
 struct jkGuiMenu;
-#define JKP_FILM_HEIGHT 384 // a film is 640x300: this part of the menus' picture is as wide as the panel
+#define JKP_FILM_HEIGHT 384 // a film is 640x300 or 640x350: this part of the menus' picture is as wide as the panel
 void jkp_show_menu(const uint8_t* pixels, int height, const uint8_t* rgb); // the machine: such a picture, 640 wide, 256 x r g b
 void jkp_rest(int ms);                       // the machine: a menu has nothing to do for so long
 bool jkp_in_game(void);                      // false: a menu, a film, the credits or a loading screen

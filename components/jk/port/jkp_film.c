@@ -45,21 +45,21 @@ typedef struct {
 
 static struct {
     jkp_reel_t* reel;
-    bool        mots;       // a .san: its subtitles are among the levels' texts
-    int        next;        // the picture that comes now
-    uint32_t   last_ms;     // when the last one came
-    int64_t    heard;       // frames of sound, up to `out_seen`
-    uint32_t   out_seen;
-    bool       no_clock;    // the mixer takes nothing: a codec that did not start
-    int        not_shown;   // pictures in a row
-    int        shown, late;
-    int64_t    decode_us, worst_us;
-    bool       paint;       // the text changed
-    int        top;         // row of the film's first line: at the top with subtitles, or in the middle
-    uint32_t   text;        // the film's last subtitle
-    uint8_t*   under;       // memory for both of `over`; NULL: this film leaves room for its texts
-    over_t     over[2];     // the subtitle, and "Paused"
-    bool       laid;        // they are in the picture now
+    bool        mots;        // a .san: its subtitles are among the levels' texts
+    int         next;        // the picture that comes now
+    uint32_t    last_ms;     // when the last one came
+    int64_t     heard;       // frames of sound, up to `out_seen`
+    uint32_t    out_seen;
+    bool        no_clock;    // the mixer takes nothing: a codec that did not start
+    int         not_shown;   // pictures in a row
+    int         shown, late;
+    int64_t     decode_us, worst_us;
+    bool        paint;       // the text changed
+    int         top;         // row of the film's first line: at the top with subtitles, or in the middle
+    uint32_t    text;        // the film's last subtitle
+    uint8_t*    under;       // memory for both of `over`; NULL: this film leaves room for its texts
+    over_t      over[2];     // the subtitle, and "Paused"
+    bool        laid;        // they are in the picture now
 } s_film;
 
 const uint8_t* jkp_film_colours(void) { return s_film.reel ? s_film.reel->palette : NULL; }
