@@ -17,6 +17,8 @@
 - 2026-12-25, watching the tour of Mysteries of the Sith on the badge: "looks and sounds great", "might do with wider screen
   even (widening)", then "could be nice to PPA widen as an option". On the result: "yes .. looks great", "perfect", "wow this
   is all awesome".
+- 2026-12-25, asked whether to prepare the release and put the source in a public GitHub repository as with Dark Forces, with
+  the engine's licence explained: "yes prepare". The pull request to the app repository waits until they have played more.
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
@@ -37,8 +39,6 @@
 ## Open for the human
 - Mysteries of the Sith has no button for its films, as in the original. The page behind it works, but its titles are the
   makers' own ("4 - s1l2e").
-- The engine is a function-by-function reconstruction of JK.EXE, under a licence of its own that allows free use. A
-  release in the app repository is a separate question. No push yet: nobody asked for one.
 
 ## Builds
 | Build | What | Result |
