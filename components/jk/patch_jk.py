@@ -22,8 +22,7 @@ import textwrap
 import types
 
 FOLDERS = ["AI", "Cog", "Devices", "Dss", "Engine", "Gameplay", "General", "Gui",
-           "Main", "Platform", "Primitives", "Raster", "Win95", "World", "external/fcaseopen",
-           "external/libsmacker", "external/libsmusher"]
+           "Main", "Platform", "Primitives", "Raster", "Win95", "World", "external/fcaseopen"]
 HEADERS_ONLY = ["Dw"]
 
 PERF = '#include "jkp_port.h"\n'
@@ -45,6 +44,21 @@ PATCHES = {
         ("#if defined(SDL2_RENDER) || defined(RDMATERIAL_LRU_LOAD_UNLOAD)\n#ifndef SITH_DEBUG_STRUCT_NAMES\n    union {\n"
          "#endif\n    char mat_full_fpath[128];", "#if 1\n#ifndef SITH_DEBUG_STRUCT_NAMES\n    union {\n"
          "#endif\n    char mat_full_fpath[128];"),
+        # port/jkp_sound.c
+        ("typedef stdNullSoundBuffer stdSound_buffer_t;\ntypedef stdNullSoundBuffer stdSound_3dBuffer_t;\n",
+         "typedef struct jkp_sound stdSound_buffer_t;\ntypedef struct jkp_sound stdSound_3dBuffer_t;\n"),
+    ],
+    "Win95/stdSound.c": [
+        ("#ifdef STDSOUND_NULL\nint stdSound_Startup()", "#if 0 // port/jkp_sound.c\nint stdSound_Startup()"),
+    ],
+    "Win95/stdMci.c": [
+        ("#elif defined(STDSOUND_NULL) || defined(STDSOUND_MAXMOD)",
+         "#elif defined(STDSOUND_NULL) // port/jkp_music.c\n#elif defined(STDSOUND_MAXMOD)"),
+    ],
+    "Devices/sithSound.c": [
+        # The worker reads it, and the game goes on.
+        ("int numRead = sithSound_ReadIntoBuffer(fd, buf, bufferMaxSize);",
+         "int numRead = jkp_sound_fetch(sound->dsoundBuffer2, fd, buf, bufferMaxSize);"),
     ],
     "jk.h": [
         ("#if !defined(TARGET_TWL) && !defined(TARGET_DREAMCAST)\nvoid* _memset(", "#if 0\nvoid* _memset("),
@@ -109,7 +123,7 @@ PATCHES = {
          "    pGob->pCurHandle = 0;\n    return result;\n}\n\nvoid stdGob_FileClose",
          "    result->bUsed = 1;\n    result->parent = pGob;\n    result->entry = entry;\n    result->offset = 0;\n"
          "    pGob->pCurHandle = 0;\n    jkp_opened(stdGob_fpath);\n"
-         "    if (entry->fileSize > 0 && entry->fileSize <= JKP_WHOLE_FILE_MAX)\n    {\n"
+         "    if (entry->fileSize > 0 && entry->fileSize <= JKP_WHOLE_FILE_MAX && !jkp_sound_is_file(stdGob_fpath))\n    {\n"
          "        void* pWhole = malloc(entry->fileSize);\n"
          "        if (pWhole)\n        {\n"
          "            pGobHS->fseek(pGob->hGobFile, entry->fileOffset, 0);\n"
@@ -206,7 +220,7 @@ PATCHES = {
 
 # Files that need the port's header.
 HEADER_AFTER = {
-    "Gui/jkGUIDialog.c",
+    "Gui/jkGUIDialog.c", "Devices/sithSound.c",
     "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }

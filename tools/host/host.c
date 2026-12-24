@@ -58,6 +58,7 @@ int main(int argc, char** argv) {
     if (argc > 5) config.step_ms = atoi(argv[5]);
     config.trace = getenv("JKP_TRACE") != NULL;
     int result = jkp_engine_run(&config);
+    jkp_sound_end();
     jkp_log("END pictures %d checksum %08x", s_pictures, s_checksum);
     fflush(stdout);
     _Exit(result);

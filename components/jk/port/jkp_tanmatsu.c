@@ -43,6 +43,7 @@ static void __attribute__((noreturn)) quit_to_launcher(const char* error) {
     }
     tpk_crashlog_pause(true);
     ESP_LOGI(TAG, "Quitting to the launcher");
+    jkp_audio_stop();
 #ifndef JKP_RELEASE
     tpk_profiler_stop(JKP_GAME_DIR "/jediknight-profile.bin");
 #endif

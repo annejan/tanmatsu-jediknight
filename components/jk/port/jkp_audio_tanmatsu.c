@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+// SPDX-License-Identifier: MIT
+//
+// The sound's machine side on the badge. The mixer runs in tpk_audio's task
+// (core 1, priority 10), the worker in one of its own (core 1, priority 3;
+// its stack is in PSRAM). The game has core 0.
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "jkp_audio.h"
+#include "jkp_port.h"
+#include "tpk_audio.h"
+
+static const char TAG[] = "jkp-audio";
+
+#define WORKER_STACK (24 * 1024)
+
+static SemaphoreHandle_t s_lock; // a mutex: the worker is raised when the mixer waits for it
+static StaticSemaphore_t s_lock_memory;
+static TaskHandle_t      s_worker;
+static bool              s_on;
+static uint32_t          s_blocks, s_us, s_worst_us;
+
+void* jkp_big_alloc(size_t size) { return heap_caps_aligned_calloc(128, 1, size, MALLOC_CAP_SPIRAM); }
+void  jkp_big_free(void* p) { heap_caps_free(p); }
+
+// The film is stopped before the first start of the sound, too.
+void jkp_audio_lock(void) {
+    if (s_lock) xSemaphoreTake(s_lock, portMAX_DELAY);
+}
+void jkp_audio_unlock(void) {
+    if (s_lock) xSemaphoreGive(s_lock);
+}
+void jkp_audio_wake(void) {
+    if (s_worker) xTaskNotifyGive(s_worker);
+}
+void jkp_nap(void) { vTaskDelay(pdMS_TO_TICKS(4) ? pdMS_TO_TICKS(4) : 1); }
+
+static void fill(int16_t* samples, int frames) {
+    const int64_t before = esp_timer_get_time();
+    jkp_audio_fill(samples);
+    const uint32_t took = (uint32_t)(esp_timer_get_time() - before);
+    if (took > s_worst_us) s_worst_us = took;
+    s_us += took;
+    if (++s_blocks == 30 * JKP_RATE / JKP_BLOCK) {
+        ESP_LOGI(TAG, "mixer: %u us for a block of %d us, at most %u", (unsigned)(s_us / s_blocks),
+                 (int)(JKP_BLOCK * 1000000LL / JKP_RATE), (unsigned)s_worst_us);
+        s_blocks = s_us = s_worst_us = 0;
+    }
+}
+
+static void worker(void* arg) {
+    for (;;) {
+        // The ring of the music holds 1.5 s: looking 20 times a second is enough.
+        if (!jkp_audio_work()) ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(50));
+    }
+}
+
+bool jkp_audio_start(void) {
+    if (s_on) return true;
+    _Static_assert(CONFIG_TPK_AUDIO_BLOCK_FRAMES == JKP_BLOCK && CONFIG_TPK_AUDIO_SAMPLE_RATE == JKP_RATE, "tpk_audio");
+    s_lock = xSemaphoreCreateMutexStatic(&s_lock_memory);
+    if (xTaskCreatePinnedToCoreWithCaps(worker, "jkp-worker", WORKER_STACK, NULL, 3, &s_worker, 1,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
+        ESP_LOGE(TAG, "No memory for the worker");
+        s_worker = NULL;
+        return false;
+    }
+    const esp_err_t error = tpk_audio_start(fill);
+    if (error != ESP_OK) ESP_LOGE(TAG, "No sound: %s", esp_err_to_name(error));
+    s_on = true; // without a codec the game goes on: sounds that never end are the engine's to stop
+    ESP_LOGI(TAG, "Sound on; internal %u free", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+    return true;
+}
+
+// Before the restart to the launcher: the codec would repeat the last block.
+void jkp_audio_stop(void) {
+    if (s_on) tpk_audio_stop();
+}
+
+void jkp_sound_turn(void) {}
+void jkp_sound_end(void) {}

@@ -19,9 +19,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${JK}/patch_jk.py
 
 jk_sources(srcs ${GEN})
 list(TRANSFORM JK_PORT_SOURCES PREPEND ${JK}/port/)
-add_executable(jediknight host.c ${srcs} ${JK_PORT_SOURCES})
-target_include_directories(jediknight PRIVATE ${GEN} ${GEN}/external/libsmacker ${GEN}/external/libsmusher/src
-    ${GEN}/external/fcaseopen ${JK}/port)
+add_executable(jediknight host.c host_audio.c ${srcs} ${JK_PORT_SOURCES})
+target_include_directories(jediknight PRIVATE ${GEN}     ${GEN}/external/fcaseopen ${JK}/port)
 target_compile_definitions(jediknight PRIVATE ${JK_DEFINES} JKP_COUNTERS)
 target_compile_options(jediknight PRIVATE ${JK_FLAGS} -m32 -msse2 -mfpmath=sse -g -O2 -ffunction-sections -fdata-sections
     -include ${JK}/shim/jkp_prefix.h)

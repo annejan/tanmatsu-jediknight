@@ -175,6 +175,7 @@ static bool script(int frame, bool after) {
         else if (!strcmp(command, "up")) jkp_keys[key_number(arg)] = 0;
         else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
         else if (!strcmp(command, "quit")) go_on = false;
+        else if (jkp_sound_script(command, arg)) {}
         else if (!strcmp(command, "look")) {
             rdVector3  pyr   = {0};
             SithThing* thing = sithPlayer_g_pLocalPlayerThing;
@@ -201,6 +202,7 @@ int jkp_engine_run(const jkp_config_t* config) {
     int64_t begin = jkp_clock_us();
     s_since       = begin;
     OpenJKDF2_Globals_Reset();
+    jkGuiSound_musicVolume = 0.7f; // upstream has none: 0, silence
     jkGuiTitle_bSkipLoadingWait    = 1;
     openjkdf2_bIsLowMemoryPlatform = 1;
     Window_xSize = config->width;
@@ -224,6 +226,7 @@ int jkp_engine_run(const jkp_config_t* config) {
         }
         int64_t before = jkp_clock_us();
         s_virtual_ms += jkp_config.step_ms;
+        jkp_sound_turn();
         jkp_perf_push(JKP_GAME);
         jkMain_GuiAdvance();
         jkp_perf_pop();

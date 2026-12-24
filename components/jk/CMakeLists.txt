@@ -28,10 +28,10 @@ set(port_srcs ${JK_PORT_SOURCES})
 list(TRANSFORM port_srcs PREPEND port/)
 
 idf_component_register(
-    SRCS ${engine_srcs} ${port_srcs} port/jkp_tanmatsu.c
+    SRCS ${engine_srcs} ${port_srcs} port/jkp_tanmatsu.c port/jkp_audio_tanmatsu.c
     INCLUDE_DIRS port
-    PRIV_INCLUDE_DIRS ${GEN} ${GEN}/external/libsmacker ${GEN}/external/libsmusher/src ${GEN}/external/fcaseopen
-    PRIV_REQUIRES esp_timer badge-bsp tpk_display tpk_sdlog tpk_crashlog tpk_profiler
+    PRIV_INCLUDE_DIRS ${GEN} ${GEN}/external/fcaseopen
+    PRIV_REQUIRES esp_timer badge-bsp tpk_display tpk_audio tpk_sdlog tpk_crashlog tpk_profiler
     LDFRAGMENTS linker.lf
 )
 if(CMAKE_BUILD_EARLY_EXPANSION)
@@ -44,7 +44,7 @@ set_property(SOURCE ${engine_srcs} ${port_srcs} APPEND PROPERTY COMPILE_OPTIONS
 set_property(SOURCE ${engine_srcs} ${port_srcs} APPEND PROPERTY COMPILE_DEFINITIONS ${JK_DEFINES})
 
 set(small_srcs ${engine_srcs})
-list(FILTER small_srcs INCLUDE REGEX "/(Gui|Dss|external)/|/Cog/(lex|y)|/Main/(Main|jkSmack|jkCutscene|jkRes|jkStrings)")
+list(FILTER small_srcs INCLUDE REGEX "/(Gui|Dss|external)/|/Cog/(lex|y)|/Main/(Main|jkSmack|jkRes|jkStrings)")
 set_property(SOURCE ${small_srcs} APPEND PROPERTY COMPILE_OPTIONS -Os)
 set(raster_srcs ${engine_srcs})
 list(FILTER raster_srcs INCLUDE REGEX "/Raster/rdZRaster\\.c$")
