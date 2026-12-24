@@ -112,7 +112,7 @@ static void draw_focus(overlay_t* o) {
         }
         marker(o, left + width + 5, middle, -1);
     }
-    marker(o, left - 5, middle, 1);
+    marker(o, left < 12 ? 7 : left - 5, middle, 1); // the first sliders begin at the edge
 }
 
 static void picture_out(const char* shot) {
@@ -243,13 +243,13 @@ static void next_focus(jkGuiMenu* menu, int step) {
 }
 
 // Where the focus was in a menu that opened another one, to come back to it.
-// Forgotten when the game goes on to something else.
+// Forgotten when the game goes on.
 static struct {
     const jkGuiMenu* menu;
     int              element, state;
 } s_left[8];
 static int s_left_next, s_state;
-void       jkp_state_changed(void) { s_state++; }
+void       jkp_menu_forget(void) { s_state++; }
 
 static void remember_focus(jkGuiMenu* menu) {
     jkGuiElement* e = focus_of(menu);
@@ -271,7 +271,7 @@ static bool is_map(const jkGuiMenu* menu) {
 static void release_keys(void);
 
 void jkp_menu_opened(jkGuiMenu* menu) {
-    jkGuiElement *first = NULL, *control = NULL, *back = NULL;
+    jkGuiElement *first = NULL, *control = NULL, *back = NULL, *page = NULL;
     release_keys();
     for (jkGuiElement* e = menu->paElements; e->type != ELEMENT_END; e++) {
         // The badge has one display mode: no page for it.
@@ -281,6 +281,8 @@ void jkp_menu_opened(jkGuiMenu* menu) {
         }
         if (!can_focus(e)) continue;
         if (!first) first = e;
+        // The setup's buttons to its pages: 100 to 104, those below "controls" from 105.
+        if (e->type == ELEMENT_TEXTBUTTON && e->hoverId >= 100 && e->hoverId <= 108 && (!page || (page->hoverId < 105 && e->hoverId >= 105))) page = e;
         if (!control && (e->type == ELEMENT_CHECKBOX || e->type == ELEMENT_SLIDER)) control = e;
     }
     for (int i = 0; i < 8 && !is_dialog(menu); i++)
@@ -288,7 +290,7 @@ void jkp_menu_opened(jkGuiMenu* menu) {
             back = &menu->paElements[s_left[i].element];
     jkGuiElement* e = menu->focusedElement;                       // a list or a text field
     if (!e || !can_focus(e)) e = back;
-    if (!e) e = control;
+    if (!e) e = control ? control : page;
     if (!e) e = menu->pReturnKeyShortcutElement;
     if (!e || !can_focus(e)) e = first;
     if (e) set_focus(menu, e);

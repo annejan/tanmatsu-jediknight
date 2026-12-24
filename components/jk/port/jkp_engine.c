@@ -230,7 +230,7 @@ static void loop(const jkp_config_t* config) {
         jkMain_GuiAdvance();
         jkp_perf_pop();
         int took = (int)(jkp_clock_us() - before);
-        if (state != jkSmack_currentGuiState) jkp_state_changed();
+        if (state != jkSmack_currentGuiState && jkSmack_currentGuiState == JK_GAMEMODE_GAMEPLAY) jkp_menu_forget();
         if (!jkp_in_game()) jkp_menu_present();
         if (turn == 0) {
             if (config->level) jkp_log("LEVEL %s in %d ms, state %d", config->level, took / 1000, jkSmack_currentGuiState);

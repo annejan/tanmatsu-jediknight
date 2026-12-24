@@ -95,7 +95,7 @@ void jkp_menu_present(void);                 // shows it, when it is new
 void jkp_menu_shot(const char* name);
 int  jkp_menu_turn(void);                    // Window_MessageLoop: one turn of a menu that waits
 void jkp_menu_opened(struct jkGuiMenu* menu); // chooses the first focus
-void jkp_state_changed(void);
+void jkp_menu_forget(void);                  // the game goes on: the next menu starts at its first item
 void jkp_message_box(const uint16_t* text, const uint16_t* caption);
 void jkp_engine_error(const char* text) __attribute__((noreturn));
 void jkp_default_player(uint16_t* name, int size);

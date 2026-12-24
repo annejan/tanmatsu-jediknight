@@ -151,6 +151,11 @@ PATCHES = {
         ("int jk_MessageBoxW(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType)\n{\n    assert(0);\n",
          "int jk_MessageBoxW(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType)\n{\n    jkp_message_box(lpText, lpCaption);\n"),
     ],
+    "Gui/jkGUI.c": [
+        # The game's picture has another size than the menus: set the mode each time.
+        ("    if ( !v3 && stdDisplay_bModeSet && v4 == Video_curMode && stdDisplay_bPaged == 1 || stdDisplay_SetMode(v4, palette, 1) )",
+         "    if ( stdDisplay_SetMode(v4, palette, 1) )"),
+    ],
     "Gui/jkGUIRend.c": [
         ("static jkGuiMenu *jkGuiRend_activeMenu = NULL;", "jkGuiMenu *jkGuiRend_activeMenu = NULL;"),
         ("static int32_t jkGuiRend_bNeedPaint = 1;", "int32_t jkGuiRend_bNeedPaint = 1;"),
@@ -196,6 +201,7 @@ PATCHES = {
         # It scrolled the picture on the screen, which this display does not give back.
         ("        stdDisplay_VBufferCopy(&Video_menuBuffer, &Video_otherBuf, 0, 0, &a4, 0);\n",
          "        stdDisplay_VBufferCopy(&Video_menuBuffer, &Video_menuBuffer, 0, 0, &a4, 0);\n"),
+        ("stdDisplay_ClearRect(&Video_otherBuf, 0, 0);", "stdDisplay_ClearRect(&Video_menuBuffer, 0, 0);", 2),
         ("        JK_FREE(jkCredits_pVbuffer2);\n", "        stdDisplay_VBufferFree(jkCredits_pVbuffer2);\n"),
         ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
          "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
