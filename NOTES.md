@@ -22,5 +22,9 @@
 | Build | What | Result |
 |---|---|---|
 | PC 1 | Engine with the software renderer, no window, 320x200 | First level starts in 0.1 s and draws right: room, enemy, status displays. 1.2 ms a picture on the PC, 90 % of it filling pixels; 90,000 pixels tested for a picture of 64,000 |
+| Badge 1 | Same engine on the badge, upstream's polygons and the port's (`port/jkp_ngon.h`) in turn, 320x200, no sound | Levels 01, 03 and 09, 8 view directions each, standing still. The port's: 24 to 27 ms a picture on average, 18 to 36 at the extremes (41, 39 and 38 pictures a second on average, worst 28). Upstream's: 33 to 36 ms on average, worst 46. Walking in level 03: 19 to 42 ms. Drawing pixels takes 9 to 11 ms, the game itself 6, finding what is visible 1 to 12, showing the picture 2. Loading a level takes 11 to 14 s, plus 8 s start-up. 13 MB PSRAM and 60 KB internal RAM stay free |
 
 ## Lessons for the skill
+- Upstream's z-buffered polygons search all edges on each line and divide for each pixel. Stepping the two sides, dividing every 16 pixels and a 16-bit depth buffer took the pixel drawing from 15-18 to 9-11 ms, with the picture and depth in PSRAM. Source: components/jk/port/jkp_ngon.h, Badge 1. Badge: yes. Belongs: symptoms/6-slow.md.
+- After app_start the P4's console port needs some seconds to appear: a console_read at once fails with "no tty on the P4's port". Wait, or read the log from the card. Badge: yes. Belongs: tanmatsu references/unattended.md.
+- Data that a test does not use need not go to the card: archives with only the opened files, and only the headers of sounds, were 35 MB in place of about 150. Source: tools/host/trim_gob.py. Badge: yes. Belongs: storage-memory.md.
