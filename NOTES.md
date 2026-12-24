@@ -12,6 +12,8 @@
 - 2026-12-24, during the test runs of the same build: "mousing and walking worked" (USB mouse: Telink wireless).
 - 2026-12-24, after playing level 1 for a minute (build bd6ee04): "the videos are not fullscreen", "game works great :-)
   love it . . I quit via menu". The films are now as wide as the panel.
+- 2026-12-24, on build 6935ca4 (films full width): "yes that looked, sounded and played great !". Not named in the answer,
+  so still open: save and load by hand, the end of level 1 with the Force stars, a gamepad.
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
