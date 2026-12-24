@@ -10,7 +10,6 @@
 #include "jkp_port.h"
 
 #include <stdlib.h>
-#include <sys/stat.h>
 
 #include "Devices/sithConsole.h"
 #include "Gameplay/sithInventory.h"
@@ -54,8 +53,7 @@ static int     s_x = JKP_MENU_WIDTH / 2, s_y = JKP_MENU_HEIGHT / 2;
 
 bool jkp_in_game(void) { return jkGame_isDDraw && jkGuiRend_menuNestDepth == 0; }
 
-// 1 is the edge, 2 the inside.
-static const uint8_t arrow[17][12] = {
+const uint8_t jkp_arrow[17][12] = {
     {1}, {1, 1}, {1, 2, 1}, {1, 2, 2, 1}, {1, 2, 2, 2, 1}, {1, 2, 2, 2, 2, 1}, {1, 2, 2, 2, 2, 2, 1},
     {1, 2, 2, 2, 2, 2, 2, 1}, {1, 2, 2, 2, 2, 2, 2, 2, 1}, {1, 2, 2, 2, 2, 2, 2, 2, 2, 1},
     {1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1}, {1, 2, 2, 1, 2, 2, 1}, {1, 2, 1, 0, 1, 2, 2, 1}, {1, 1, 0, 0, 1, 2, 2, 1},
@@ -142,7 +140,7 @@ static void picture_out(const char* shot) {
     draw_focus(&o);
     for (int y = 0; s_pointer && y < 17; y++)
         for (int x = 0; x < 12; x++)
-            if (arrow[y][x]) put(&o, s_x + x, s_y + y, arrow[y][x] == 1 ? o.dark : o.light);
+            if (jkp_arrow[y][x]) put(&o, s_x + x, s_y + y, jkp_arrow[y][x] == 1 ? o.dark : o.light);
     if (shot) jkp_shot(shot, o.pixels, JKP_MENU_WIDTH, JKP_MENU_HEIGHT, rgb);
     else jkp_show_menu(o.pixels, JKP_MENU_HEIGHT, rgb);
     while (o.count--) o.pixels[o.under[o.count].at] = o.under[o.count].was;
@@ -603,6 +601,9 @@ void jkp_default_save(uint16_t* name, int size, int saves) {
 const char* jkp_item_name(int type) {
     static const char* const names[] = {"Bacta tank", "IR goggles", "Field light", "Imperial key", "Wrench", "Data disk",
                                         "Red key", "Blue key", "Yellow key", "Blue wrench", "Yellow wrench", "Green key"};
+    static const char* const mots[] = {"Tusken clothing", "Heavy explosives", "The holocron", "Droid arm", "Pry bar", "Radio"};
+    if (Main_bMotsCompat && type == 43) return "Jail key";
+    if (Main_bMotsCompat && type >= 52 && type < 58) return mots[type - 52];
     return type >= 40 && type < 52 ? names[type - 40] : sithInventory_g_aTypes[type].fpath;
 }
 
@@ -640,24 +641,6 @@ void jkp_engine_error(const char* text) {
     else if (!strncmp(text, "ERR_OUT_OF_MEMORY", 17)) snprintf(line, sizeof(line), "The memory is full. The game cannot go on.");
     else snprintf(line, sizeof(line), "The game cannot go on:\n%s", text);
     jkp_fatal(line);
-}
-
-bool jkp_missing_data(const char* folder, bool mots, char* text, size_t size) {
-    static const char* const jk[]   = {"resource/Res1hi.gob", "resource/Res2.gob", "episode/JK1.gob"};
-    static const char* const goo[]  = {"resource/JKMRES.GOO", "resource/JKMsndLO.goo", "episode/JKM.goo"};
-    const char* const*       files  = mots ? goo : jk;
-    size_t                   at      = 0;
-    struct stat              st;
-    for (int i = 0; i < 3; i++) {
-        char path[256];
-        snprintf(path, sizeof(path), "%s/%s", folder, files[i]);
-        if (stat(path, &st) == 0 && st.st_size > 0) continue;
-        if (at == 0) at = snprintf(text, size, "Game data not found.\n\nThese files of %s are not on the SD card:\n", mots ? "Mysteries of the Sith" : "Jedi Knight");
-        if (at < size) at += snprintf(text + at, size - at, "    %s\n", path);
-    }
-    if (at && at < size)
-        snprintf(text + at, size - at, "\nCopy the folders \"resource\" and \"episode\" of an installed\ngame to the folder %s.", folder);
-    return at != 0;
 }
 
 // --- Test script ---

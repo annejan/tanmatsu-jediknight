@@ -1,0 +1,170 @@
+# Mysteries of the Sith: a key for each weapon and each Force power, and the steps to the side.
+at 5 look 0 0
+at +2 player start
+at +1 down a
+at +15 up a
+at +5 player left
+at +1 down d
+at +30 up d
+at +5 player right
+expect left.x < start.x - 0.05 and right.x > left.x + 0.2
+at +1 axis lx -32000
+at +30 axis lx 0
+at +5 player pad
+expect pad.x < right.x - 0.2
+at +1 tap t
+at +5 text diediedie
+at +2 tap enter
+at +2 tap t
+at +5 text iamagod
+at +2 tap enter
+at +2 tap t
+at +5 text gimmestuff
+at +2 tap enter
+at +40 player ready
+expect ready.energy > 50 and ready.mana == 400
+# A second time the same key takes the other weapon of the two.
+at +1 tap 1
+at +60 player w1
+at +1 tap 1
+at +60 player w1again
+expect (w1.weapon, w1again.weapon) == (131, 121)
+at +1 tap 2
+at +60 player w2
+at +1 tap 2
+at +60 player w2again
+expect (w2.weapon, w2again.weapon) == (122, 132)
+at +1 tap 3
+at +60 player w3
+at +1 tap 3
+at +60 player w3again
+expect (w3.weapon, w3again.weapon) == (123, 133)
+at +1 tap 4
+at +60 player w4
+at +1 tap 4
+at +60 player w4again
+expect (w4.weapon, w4again.weapon) == (124, 134)
+at +1 tap 5
+at +60 player w5
+at +1 tap 5
+at +60 player w5again
+expect (w5.weapon, w5again.weapon) == (135, 135)
+at +1 tap 6
+at +60 player w6
+at +1 tap 6
+at +60 player w6again
+expect (w6.weapon, w6again.weapon) == (126, 126)
+at +1 tap 7
+at +60 player w7
+at +1 tap 7
+at +60 player w7again
+expect (w7.weapon, w7again.weapon) == (127, 137)
+at +1 tap 8
+at +60 player w8
+at +1 tap 8
+at +60 player w8again
+expect (w8.weapon, w8again.weapon) == (128, 138)
+at +1 tap 9
+at +60 player w9
+at +1 tap 9
+at +60 player w9again
+expect (w9.weapon, w9again.weapon) == (129, 129)
+at +1 tap 0
+at +60 player w0
+at +1 tap 0
+at +60 player w0again
+expect (w0.weapon, w0again.weapon) == (140, 140)
+# The game keeps the last one of the two. The right stick of a controller is this key too.
+at +1 tap padr3
+at +60 player hands
+at +1 tap padr3
+at +60 player saber
+expect (hands.weapon, saber.weapon) == (121, 131)
+at +60 console trixie
+at +2 tap f5
+at +8 player jump
+expect jump.power == 21
+at +60 console trixie
+at +2 tap f6
+at +8 player speed
+expect speed.power == 22
+at +60 console trixie
+at +2 tap f7
+at +8 player seeing
+expect seeing.power == 23
+at +60 console trixie
+at +2 tap f8
+at +8 player pull
+expect pull.power == 24
+at +60 console trixie
+at +2 tap h
+at +8 player healing
+expect healing.power == 25
+at +60 console trixie
+at +2 tap m
+at +8 player persuasion
+expect persuasion.power == 26
+at +60 console trixie
+at +2 tap b
+at +8 player blinding
+expect blinding.power == 27
+at +60 console trixie
+at +2 tap comma
+at +8 player absorb
+expect absorb.power == 28
+at +60 console trixie
+at +2 tap period
+at +8 player protection
+expect protection.power == 29
+at +60 console trixie
+at +2 tap k
+at +8 player grip
+expect grip.power == 31
+at +60 console trixie
+at +2 tap backslash
+at +8 player destruction
+expect destruction.power == 33
+at +60 console trixie
+at +2 tap end
+at +8 player deadlysight
+expect deadlysight.power == 34
+at +60 console trixie
+at +2 tap slash
+at +8 player farsight
+expect farsight.power == 35
+# It takes the eyes away for some seconds, or until its key again. No other power goes meanwhile.
+at +60 down slash
+at +5 up slash
+at +60 console trixie
+at +2 tap n
+at +8 player projection
+expect projection.power == 36
+at +60 console trixie
+at +2 tap p
+at +8 player push
+expect push.power == 38
+at +60 console trixie
+at +2 tap f12
+at +8 player chainlightning
+expect chainlightning.power == 39
+at +60 console trixie
+at +2 tap j
+at +8 player saberthrow
+expect saberthrow.power == 37
+# What was chosen last: a power, then an item.
+at +80 console trixie
+at +2 tap f5
+at +60 tap g
+at +60 console trixie
+at +4 player chosen
+at +1 tap delete
+at +8 player used
+expect used.mana < chosen.mana
+at +2 tap f4
+at +8 player bacta
+at +2 tap f3
+at +8 player goggles
+at +2 tap f2
+at +8 player light
+expect (bacta.item, goggles.item, light.item) == (40, 41, 42)
+at +2 quit

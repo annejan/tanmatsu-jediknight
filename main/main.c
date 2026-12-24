@@ -12,8 +12,8 @@
 // press only.
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 #include "bsp/device.h"
@@ -26,64 +26,50 @@
 #include "freertos/task.h"
 #include "jkp_port.h"
 #include "jkp_tanmatsu.h"
+#include "message.h"
 #include "nvs_flash.h"
-#include "pax_fonts.h"
 #include "pax_gfx.h"
-#include "pax_text.h"
 #include "tpk_crashlog.h"
 #include "tpk_sdlog.h"
 
-static const char TAG[] = "main";
+static const char TAG[]   = "main";
+static const char TITLE[] = "Jedi Knight / Mysteries of the Sith";
 
-// A picture as large as the panel, turned the way the panel is, with the
-// title on it. Only before the game owns the display.
-static bool screen_begin(pax_buf_t* fb, size_t* h_res, size_t* v_res) {
+// A message on the whole panel. Only before the game owns the display.
+static void show_screen(const char* title, const char* message, const char* footer) {
+    pax_buf_t                  fb     = {0};
+    size_t                     h_res  = 0, v_res = 0;
     bsp_display_color_format_t format = 0;
     bsp_display_endianness_t   endian = 0;
-    if (bsp_display_get_parameters(h_res, v_res, &format, &endian) != ESP_OK) {
-        return false;
+    if (bsp_display_get_parameters(&h_res, &v_res, &format, &endian) != ESP_OK) {
+        return;
     }
-    pax_buf_init(fb, NULL, *h_res, *v_res, PAX_BUF_16_565RGB);
-    pax_buf_reversed(fb, endian == BSP_DISPLAY_ENDIAN_BIG);
+    pax_buf_init(&fb, NULL, h_res, v_res, PAX_BUF_16_565RGB);
+    pax_buf_reversed(&fb, endian == BSP_DISPLAY_ENDIAN_BIG);
     switch (bsp_display_get_default_rotation()) {
         case BSP_DISPLAY_ROTATION_90:
-            pax_buf_set_orientation(fb, PAX_O_ROT_CCW);
+            pax_buf_set_orientation(&fb, PAX_O_ROT_CCW);
             break;
         case BSP_DISPLAY_ROTATION_180:
-            pax_buf_set_orientation(fb, PAX_O_ROT_HALF);
+            pax_buf_set_orientation(&fb, PAX_O_ROT_HALF);
             break;
         case BSP_DISPLAY_ROTATION_270:
-            pax_buf_set_orientation(fb, PAX_O_ROT_CW);
+            pax_buf_set_orientation(&fb, PAX_O_ROT_CW);
             break;
         default:
             break;
     }
-    pax_background(fb, 0xFF000000);
-    pax_draw_text(fb, 0xFFD0A040, pax_font_sky_mono, 24, 48, 40, "Jedi Knight: Dark Forces II (OpenJKDF2)");
-    return true;
-}
-
-static void screen_end(pax_buf_t* fb, size_t h_res, size_t v_res, const char* footer) {
-    pax_draw_text(fb, 0xFFA0A0A0, pax_font_sky_mono, 16, 48, pax_buf_get_height(fb) - 56, footer);
-    bsp_display_blit(0, 0, h_res, v_res, pax_buf_get_pixels(fb));
+    message_draw(&fb, title, message, footer);
+    bsp_display_blit(0, 0, h_res, v_res, pax_buf_get_pixels(&fb));
     bsp_display_wait(UINT32_MAX);
-    pax_buf_destroy(fb);
-}
-
-static void show_screen(const char* message, const char* footer) {
-    pax_buf_t fb    = {0};
-    size_t    h_res = 0, v_res = 0;
-    if (screen_begin(&fb, &h_res, &v_res)) {
-        pax_draw_text(&fb, 0xFFFFFFFF, pax_font_sky_mono, 16, 48, 80, message);
-        screen_end(&fb, h_res, v_res, footer);
-    }
+    pax_buf_destroy(&fb);
 }
 
 // Shows a message until a key goes down, then returns to the launcher.
 static void fatal_message(const char* message) {
     ESP_LOGE(TAG, "%s", message);
     tpk_sdlog_flush();
-    show_screen(message, "Press any key to return to the launcher");
+    show_screen(TITLE, message, "Press any key to return to the launcher");
     QueueHandle_t queue = NULL;
     if (bsp_input_get_queue(&queue) == ESP_OK) {
         // A key that was down when the game stopped is released about now:
@@ -145,14 +131,16 @@ void app_main(void) {
         if (crashed) {
             bsp_device_restart_to_launcher();
         }
-        fatal_message("No SD card found.\n\nCopy the game data of Jedi Knight to the folder\n" JKP_FOLDER " on the SD card.");
+        fatal_message("No SD card found.\n\nThe files of Jedi Knight go into the folder /jediknight on\nthe card, those of Mysteries of the Sith into\n/jediknight-mots.");
         return;
     }
 
-    mkdir(JKP_GAME_DIR, 0777);
 #ifndef JKP_RELEASE
     // No serial console on the Tanmatsu: the log goes to the card.
-    tpk_sdlog_start(JKP_GAME_DIR "/jediknight-log.txt", JKP_GAME_DIR "/jediknight-log.old.txt");
+    static char log_file[64], old_log_file[64];
+    snprintf(log_file, sizeof(log_file), "%s", jkp_app_file("jediknight-log.txt"));
+    snprintf(old_log_file, sizeof(old_log_file), "%s", jkp_app_file("jediknight-log.old.txt"));
+    tpk_sdlog_start(log_file, old_log_file);
 #endif
 #ifdef JKP_TEST
     esp_log_level_set("*", ESP_LOG_INFO);
@@ -176,13 +164,20 @@ void app_main(void) {
         return;
     }
 
-    static char missing[640];
-    if (jkp_missing_data(JKP_GAME_DIR, missing, sizeof(missing))) {
-        fatal_message(missing);
+    jkp_data_t data[2];
+    if (jkp_data_look(JKP_SD_MOUNT, data) == 0) {
+        enum { ROOM = 1400 };
+        char* missing = malloc(ROOM);  // in PSRAM; internal RAM is for the game
+        if (missing != NULL) jkp_data_text(data, missing, ROOM);
+        fatal_message(missing != NULL ? missing : "Game data not found.");
         return;
     }
 
-    show_screen("Loading...", "Power button: leave the game");
+    // With files of both, the choice between them is the first screen.
+    const char* only = data[JKP_GAME_MOTS].state == JKP_DATA_NONE ? "Jedi Knight: Dark Forces II (OpenJKDF2)"
+                       : data[JKP_GAME_JK].state == JKP_DATA_NONE ? "Mysteries of the Sith (OpenJKDF2)"
+                                                                  : NULL;
+    if (only != NULL) show_screen(only, "Loading...", "Power button: leave the game");
     tpk_sdlog_flush();
-    jkp_tanmatsu_start(fatal_message);
+    jkp_tanmatsu_start(fatal_message, data);
 }

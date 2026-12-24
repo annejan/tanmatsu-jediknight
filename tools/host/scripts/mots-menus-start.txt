@@ -1,0 +1,19 @@
+# Cold start, no player yet: Enter three times is a new game. Run with an empty player folder.
+at 3 state start
+at +2 tap enter
+at +3 state main
+at +0 shot main
+at +2 tap enter
+at +3 state single
+at +0 shot single
+at +2 tap enter
+at +2 state wait
+at +3 state level
+at +0 shot level
+at +200 state wait
+at +3 state play
+at +0 shot play
+at +2 tap esc
+at +3 state esc
+at +0 shot esc
+at +2 quit
