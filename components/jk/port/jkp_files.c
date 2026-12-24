@@ -37,8 +37,8 @@
 
 #define SECTOR       512
 #define ALIGNED      128 // the card's DMA and the L2 cache
-#define BLOCK_SIZE   (32 * 1024)
-#define BLOCKS       48 // 1.5 MB
+#define BLOCK_SIZE   (16 * 1024)
+#define BLOCKS       96 // 1.5 MB
 #define ARCHIVES     8
 #define OPEN_FILES   16
 #define NEW_SUFFIX   ".new"
@@ -167,6 +167,7 @@ static uint32_t archive_read(int id, uint32_t position, void* out, uint32_t byte
     uint32_t size = s_archives[id].size;
     if (position >= size) return 0;
     if (bytes > size - position) bytes = size - position;
+    if (jkp_config.trace) jkp_log("READ %d %u %u", id, (unsigned)position, (unsigned)bytes);
     for (uint32_t done = 0; done < bytes;) {
         uint32_t       offset = (position + done) % BLOCK_SIZE;
         uint32_t       part   = bytes - done < BLOCK_SIZE - offset ? bytes - done : BLOCK_SIZE - offset;
@@ -219,6 +220,7 @@ void* jkp_archive_whole(intptr_t handle, uint32_t position, uint32_t size, void*
     }
     uint32_t from = position & ~(SECTOR - 1), end = (position + size + SECTOR - 1) & ~(SECTOR - 1);
     if (end > f->size) end = f->size;
+    if (jkp_config.trace) jkp_log("WHOLE %d %u %u", f->archive, (unsigned)position, (unsigned)size);
     uint8_t* memory = aligned(end - from + 1);
     *base           = memory;
     if (!memory) return NULL;

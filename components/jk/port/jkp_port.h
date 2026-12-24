@@ -83,6 +83,10 @@ intptr_t         jkp_open_save_header(const char* path);     // like fileOpen, b
 void             jkp_settings_turn(void);                    // each picture and menu turn: writes changed settings
 void             jkp_settings_write(void);                   // now: before the end
 void             jkp_settings_forget(const char* folder);    // a player who is deleted
+bool             jkp_files_command(const char* command, const char* arg); // script: save, load, level, die (jkp_tour.c)
+void             jkp_tour_line(const char* line);                         // script: "tour"
+bool             jkp_tour_turn(int took_us);                              // after each picture; false: the end
+void             jkp_heap(uint32_t* used, uint32_t* peak);                // the machine: bytes; peak since the last call
 
 // For the patched engine files.
 void        jkp_file_services(struct HostServices* services);

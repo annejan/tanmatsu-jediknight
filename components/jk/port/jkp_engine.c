@@ -143,6 +143,7 @@ static void script_settings(void) {
     for (const char* p = jkp_config.script; p && *p;) {
         char name[16], value[64];
         if (sscanf(p, "set %15s %63s", name, value) == 2) {
+            if (!strcmp(name, "autosave")) jkp_autosave = atoi(value);
             if (!strcmp(name, "size")) sscanf(value, "%dx%d", &jkp_config.width, &jkp_config.height);
             if (!strcmp(name, "raster")) jkp_raster = atoi(value);
             if (!strcmp(name, "step")) jkp_config.step_ms = atoi(value);
@@ -151,6 +152,7 @@ static void script_settings(void) {
                 jkp_config.level = level;
             }
         }
+        jkp_tour_line(p);
         p = strchr(p, '\n');
         if (p) p++;
     }
@@ -171,6 +173,7 @@ static bool script(int frame, bool after) {
         if (sscanf(line, "at %d %15s %63[^\r]", &at, command, arg) < 2 || at != frame) continue;
         if (after) {
             if (!strcmp(command, "shot")) jkp_screenshot(arg);
+        } else if (jkp_files_command(command, arg)) {
         } else if (!strcmp(command, "down")) jkp_keys[key_number(arg)] = 1;
         else if (!strcmp(command, "up")) jkp_keys[key_number(arg)] = 0;
         else if (!strcmp(command, "raster")) jkp_raster = atoi(arg);
@@ -243,6 +246,7 @@ int jkp_engine_run(const jkp_config_t* config) {
         } else if (took > s_worst_us) s_worst_us = took;
         script(frame, true);
         jkp_settings_turn();
+        if (!jkp_tour_turn(took)) break;
         if (s_every && frame && frame % s_every == 0) report(frame + 1);
     }
     jkp_settings_write();

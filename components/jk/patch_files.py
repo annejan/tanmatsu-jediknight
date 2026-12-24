@@ -80,6 +80,8 @@ PATCHES = {
          "#define _atof jkp_atof\n#define _atoi jkp_atoi\nfloat jkp_atof(const char* str);\nint jkp_atoi(const char* str);"),
     ],
     "jk.c": [
+        # On a PC the end of a buffer on the stack plus 0x7FFF can pass the end of 32 bits: the last letter went away.
+        ("    int ret = vsnprintf (s, 0x7FFF, format, aArgs);\n", "    int ret = vsprintf (s, format, aArgs);\n"),
         ("int _sscanf(const char * s, const char * format, ...)\n{\n    va_list aArgs;\n    va_start (aArgs, format);\n"
          "    int ret = vsscanf (s, format, aArgs);\n    va_end (aArgs);\n    return ret;\n}\n", ""),
         ("double _atof(const char* str)\n{\n    return atof(str);\n}\n\nint _atoi(const char* str)\n{\n    return atoi(str);\n}\n", ""),
@@ -117,14 +119,13 @@ PATCHES = {
         # Upstream makes 11 lists for the 3600 files of an archive, to save memory.
         ("    size = (int)log2(size) / 2;\n", "    if (size <= 256) size = (int)log2(size) / 2;\n"),
     ],
-    "World/sithMaterial.c": [
-        ('#include "jk.h"\n', '#include "jk.h"\n#include "Win95/std.h"\n'),
-        # The name is kept with its folder here, and is looked for without: nothing was found, and each model had
-        # its own copy of each material.
-        ("            stdHashtbl_Add(sithMaterial_pHashtable, v8->mat_fpath, v8);\n",
-         "            stdHashtbl_Add(sithMaterial_pHashtable, stdFileFromPath(v8->mat_fpath), v8);\n"),
-        ("            stdHashtbl_Remove(sithMaterial_pHashtable, pWorld->aMaterials[v2].mat_fpath);\n",
-         "            stdHashtbl_Remove(sithMaterial_pHashtable, stdFileFromPath(pWorld->aMaterials[v2].mat_fpath));\n"),
+    "Engine/rdMaterial.c": [
+        # Without SITH_DEBUG_STRUCT_NAMES the name was never kept: each model loaded its own copy of each material,
+        # and a saved game had no names for the lightsaber's.
+        ("    v26 = stdFileFromPath(mat_fpath);\n#ifdef SITH_DEBUG_STRUCT_NAMES\n"
+         "    rdMaterial_WordSafeStrCopy(material->mat_fpath, v26, sizeof(material->mat_fpath)); // Added: word-safe\n#endif\n",
+         "    v26 = stdFileFromPath(mat_fpath);\n"
+         "    rdMaterial_WordSafeStrCopy(material->mat_full_fpath, v26, sizeof(material->mat_full_fpath));\n"),
     ],
     # --- Players ---
     "World/jkPlayer.c": [
@@ -141,6 +142,16 @@ PATCHES = {
          "                for (int i = 0; i < jkPlayer_setNumCutscenes; i++)\n                {\n                    if ( !stdConffile_ReadArgs() )\n"),
     ],
     # --- Saved games ---
+    "engine_config.h": [
+        # The game's own number. The sixth level has more than 128, and a saved game of it did not load.
+        ("#define SITHAI_MAX_ACTORS (128)", "#define SITHAI_MAX_ACTORS (256)"),
+    ],
+    "Gameplay/sithPlayer.c": [
+        # No saved game that can be read: the level again.
+        ('        stdFnames_ChangeExt(v1, "jks");\n        sithGamesave_Restore(v1, 0, 0);\n',
+         '        stdFnames_ChangeExt(v1, "jks");\n        if (!sithGamesave_Restore(v1, 0, 0)) jkMain_MissionReload();\n'),
+        ("void sithPlayer_debug_loadauto(SithThing *player)\n{\n", "int jkMain_MissionReload();\nvoid sithPlayer_debug_loadauto(SithThing *player)\n{\n"),
+    ],
     "Dss/sithGamesave.c": [
         ("            return sithGamesave_RestoreFile(fpath);\n        }\n    }\n    return 0;\n",
          "            return sithGamesave_RestoreFile(fpath);\n        }\n    }\n"

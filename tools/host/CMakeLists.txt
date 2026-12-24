@@ -26,12 +26,13 @@ target_include_directories(jediknight PRIVATE ${GEN} ${GEN}/external/libsmacker 
 target_compile_definitions(jediknight PRIVATE ${JK_DEFINES} JKP_COUNTERS)
 target_compile_options(jediknight PRIVATE ${JK_FLAGS} -m32 -msse2 -mfpmath=sse -g -O2 -ffunction-sections -fdata-sections
     -include ${JK}/shim/jkp_prefix.h)
-target_link_options(jediknight PRIVATE -m32 -Wl,--gc-sections)
+target_link_options(jediknight PRIVATE -m32 -Wl,--gc-sections
+    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=free)
 target_link_libraries(jediknight PRIVATE m)
 if(CHECK_PARSE)
     target_compile_definitions(jediknight PRIVATE JKP_CHECK_PARSE)
 endif()
 if(SANITIZE)
-    target_compile_options(jediknight PRIVATE -O1 -fsanitize=address,undefined -fno-sanitize=shift)
+    target_compile_options(jediknight PRIVATE -O1 -fsanitize=address,undefined -fsanitize-recover=address -fno-sanitize=shift)
     target_link_options(jediknight PRIVATE -fsanitize=address,undefined)
 endif()

@@ -45,25 +45,35 @@ static bool make_float(uint64_t digits, int exponent, float* out) {
 
 // The end of the number, or NULL: not a number that is known here.
 static const char* read_float(const char* s, float* out) {
-    bool     minus  = *s == '-';
-    uint64_t digits = 0;
-    int      count = 0, exponent = 0;
-    bool     any = false;
+    bool minus = *s == '-';
     if (*s == '-' || *s == '+') s++;
     if (s[0] == '0' && (s[1] | 32) == 'x') return NULL;
-    for (; *s >= '0' && *s <= '9'; s++, any = true) {
-        digits = digits * 10 + (*s - '0');
-        if (digits) count++;
+    // The first digits in 32 bits: that is all of them for nearly every number of the game.
+    const char* start = s;
+    uint32_t    first = 0;
+    int         exponent = 0;
+    bool        point    = false;
+    for (;; s++) {
+        uint32_t digit = (uint8_t)*s - '0';
+        if (digit < 10) {
+            if (first >= 400000000) break;
+            first = first * 10 + digit;
+            exponent -= point;
+        } else if (*s == '.' && !point) point = true;
+        else break;
     }
-    if (*s == '.')
-        for (s++; *s >= '0' && *s <= '9'; s++, any = true) {
-            if (digits < 1000000000000000000ull) { // more digits would not fit
-                digits = digits * 10 + (*s - '0');
-                exponent--;
-                if (digits) count++;
-            } else return NULL;
-        }
-    if (!any || count > 19 || (*s | 32) == 'e') return NULL;
+    if (s - start == point) return NULL; // no digit
+    uint64_t digits = first;
+    for (;; s++) {
+        uint32_t digit = (uint8_t)*s - '0';
+        if (digit < 10) {
+            if (digits >= 1000000000000000000ull) return NULL; // would not fit
+            digits = digits * 10 + digit;
+            exponent -= point;
+        } else if (*s == '.' && !point) point = true;
+        else break;
+    }
+    if ((*s | 32) == 'e') return NULL;
     while (digits && exponent < -9 && digits % 10 == 0) digits /= 10, exponent++;
     float value = 0;
     if (digits && !make_float(digits, exponent, &value)) return NULL;
@@ -182,9 +192,9 @@ int jkp_sscanf(const char* s, const char* format, ...) {
     static union {
         uint32_t bits;
         char     text[2048];
-    } right[16];
-    void* mine[16];
-    char  kind[16];
+    } right[20];
+    void* mine[20];
+    char  kind[20];
     int   n = 0;
     va_start(args, format);
     for (const char* f = format; *f; f++)
@@ -193,8 +203,9 @@ int jkp_sscanf(const char* s, const char* format, ...) {
             mine[n++] = va_arg(args, void*);
         }
     va_end(args);
-    int count = sscanf(s, format, &right[0], &right[1], &right[2], &right[3], &right[4], &right[5], &right[6], &right[7],
-                       &right[8], &right[9]);
+    if (n > 20) jkp_fatal("more than 20 values");
+#define RIGHT(i) &right[i], &right[i + 1], &right[i + 2], &right[i + 3], &right[i + 4]
+    int count = sscanf(s, format, RIGHT(0), RIGHT(5), RIGHT(10), RIGHT(15));
     bool same = count == done;
     for (int i = 0; i < done && same; i++)
         same = kind[i] == 's' ? !strcmp(mine[i], right[i].text) : !memcmp(mine[i], &right[i], 4);

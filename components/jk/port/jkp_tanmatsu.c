@@ -86,6 +86,15 @@ void* jkp_fast_alloc(size_t size, const char* what) {
     return p;
 }
 
+void jkp_heap(uint32_t* used, uint32_t* peak) {
+    static bool started;
+    size_t      total = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
+    *used             = total - heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    *peak             = started ? total - heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) : *used;
+    if (started) heap_caps_monitor_local_minimum_free_size_stop();
+    started = heap_caps_monitor_local_minimum_free_size_start() == ESP_OK;
+}
+
 // --- The panel ---
 
 #define MAX_WIDTH  400
