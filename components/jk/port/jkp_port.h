@@ -88,9 +88,7 @@ struct jkGuiMenu;
 void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb); // the machine: such a picture, 256 x r g b
 void jkp_rest(int ms);                       // the machine: a menu has nothing to do for so long
 bool jkp_in_game(void);                      // false: a menu, a film, the credits or a loading screen
-// jkp_pump asks this first. False: the event is for the keys that the game reads
-// (also each release, and the key to bind in the keyboard page).
-bool jkp_menu_event(const jkp_event_t* event);
+bool jkp_menu_event(const jkp_event_t* event); // jkp_pump asks this first; false: the event is for the game
 void jkp_menu_key(int dik, bool down);       // a key for the menus, also for a gamepad's buttons
 void jkp_menu_changed(void);                 // the menu's picture is new
 void jkp_menu_present(void);                 // shows it, when it is new

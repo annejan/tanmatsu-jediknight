@@ -45,6 +45,7 @@ static int key_code(const char* name) {
 
 bool jkp_min_command(const char* command, const char* arg) {
     jkp_event_t event = {.kind = JKP_EV_KEY};
+    if (!strcmp(command, "tap") && !strcmp(arg, "mouse1")) command = "button", arg = "0";
     if (!strcmp(command, "tap") || !strcmp(command, "press") || !strcmp(command, "release")) {
         event.code = key_code(arg);
         event.down = true;
@@ -76,10 +77,12 @@ void jkp_pump(void) {
         // The game reads the keys once a picture: a key goes up in a later one.
         if (!s_events[s_out % 64].down && s_events[s_out % 64].code == pressed) break;
         jkp_event_next(&event);
-        if (jkp_menu_event(&event)) continue;
-        if (event.kind != JKP_EV_KEY) continue;
-        jkp_keys[event.code & 255] = event.down;
-        if (event.down) pressed = event.code;
+        if (event.kind == JKP_EV_KEY) {
+            // Also the keyboard page reads the state of the keys, for the one to bind.
+            if (!event.down || jkp_in_game() || jkGuiKeyboard_bOnceIdk) jkp_keys[event.code & 255] = event.down;
+            if (event.down) pressed = event.code;
+        }
+        if (jkp_menu_event(&event) || event.kind != JKP_EV_KEY) continue;
         if (event.down && event.code == 0x01 && jkp_in_game()) Window_msg_main_handler(g_hWnd, WM_KEYFIRST, VK_ESCAPE, 0);
     }
 }

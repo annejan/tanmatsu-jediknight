@@ -24,6 +24,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "jkp_port.h"
 #include "jkp_tanmatsu.h"
 #include "nvs_flash.h"
 #include "pax_fonts.h"
@@ -171,6 +172,12 @@ void app_main(void) {
         // This run only reports the crash of the previous one.
         tpk_sdlog_stop();
         bsp_device_restart_to_launcher();
+        return;
+    }
+
+    static char missing[640];
+    if (jkp_missing_data(JKP_GAME_DIR, missing, sizeof(missing))) {
+        fatal_message(missing);
         return;
     }
 

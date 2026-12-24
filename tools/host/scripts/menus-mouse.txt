@@ -1,0 +1,23 @@
+# The mouse: the pointer comes with it and goes with the next key.
+at 3 state start
+at +2 tap enter
+at +1 mouse -10 -300
+at +1 mouse 0 210
+at +2 state wait
+at +3 state over
+at +0 shot over
+at +1 tap mouse1
+at +4 state wait
+at +3 state single
+at +0 shot single
+at +1 mouse 0 90
+at +3 state pointer
+at +0 shot pointer
+at +2 tap down
+at +3 state key
+at +0 shot key
+at +2 tap esc
+at +2 state wait
+at +3 state main
+at +0 shot main
+at +2 quit

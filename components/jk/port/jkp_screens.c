@@ -211,8 +211,7 @@ static void set_focus(jkGuiMenu* menu, jkGuiElement* e) {
 }
 
 // The nearest item in a direction; items straight ahead win from items aside.
-static void move_focus(jkGuiMenu* menu, int dx, int dy) {
-    jkGuiElement* from = focus_of(menu);
+static jkGuiElement* neighbour(jkGuiMenu* menu, jkGuiElement* from, int dx, int dy) {
     jkGuiElement* best = NULL;
     int           cost = 1 << 30;
     for (jkGuiElement* e = menu->paElements; e->type != ELEMENT_END; e++) {
@@ -236,16 +235,46 @@ static void move_focus(jkGuiMenu* menu, int dx, int dy) {
             centre = abs(ay - by) / 2;
             if ((bx - ax) * dx <= 0) continue;
         }
+        // Beside each other is not one below the other: a high list next to its buttons.
+        int least = dy ? (a->height < b->height ? a->height : b->height) : (a->width < b->width ? a->width : b->width);
+        if (aside > 0 && ahead < -least / 2) continue;
         if (ahead < 0) ahead = 0;
         // A wide text button is much wider than its text: the middle counts too.
-        int c = 4 * ahead + 8 * aside + centre;
+        // To the left and right, what is in the same line comes first.
+        int c = (dx && !aside ? 1 : 4) * ahead + 8 * aside + centre;
         if (c < cost) cost = c, best = e;
     }
     // From above, OK comes before Cancel or Quit beside it.
     jkGuiElement* ok = menu->pReturnKeyShortcutElement;
     if (best && dy > 0 && best->hoverId == -1 && ok && ok != from && can_focus(ok) && ok->rect.y == best->rect.y) best = ok;
-    if (best) set_focus(menu, best);
+    return best;
 }
+
+static void move_focus(jkGuiMenu* menu, int dx, int dy) {
+    jkGuiElement* to = neighbour(menu, focus_of(menu), dx, dy);
+    if (to) set_focus(menu, to);
+}
+
+#ifndef ESP_PLATFORM
+// A test on the PC: can the arrows alone get to each item of this menu?
+static void check_arrows(jkGuiMenu* menu, jkGuiElement* from) {
+    uint8_t seen[128] = {0};
+    int     queue[128], in = 0, out = 0;
+    if (from) seen[queue[in++] = (int)(from - menu->paElements)] = 1;
+    while (out < in) {
+        jkGuiElement* e = &menu->paElements[queue[out++]];
+        for (int way = 0; way < 4; way++) {
+            if (way >= 2 && (e->type == ELEMENT_TEXTBOX || e->type == ELEMENT_SLIDER)) break; // left and right are its own
+            jkGuiElement* to = neighbour(menu, e, way == 2 ? -1 : way == 3, way == 0 ? -1 : way == 1);
+            if (to && !seen[to - menu->paElements]) seen[queue[in++] = (int)(to - menu->paElements)] = 1;
+        }
+    }
+    for (jkGuiElement* e = menu->paElements; e->type != ELEMENT_END; e++) {
+        char name[64];
+        if (can_focus(e) && !seen[e - menu->paElements]) jkp_log("UNREACHABLE item %d %s", (int)(e - menu->paElements), text_of(e, name, sizeof(name)));
+    }
+}
+#endif
 
 static void next_focus(jkGuiMenu* menu, int step) {
     int count = 0;
@@ -266,7 +295,7 @@ static void next_focus(jkGuiMenu* menu, int step) {
 static struct {
     const jkGuiMenu* menu;
     int              element, state;
-} s_left[8];
+} s_left[16];
 static int s_left_next, s_state;
 void       jkp_menu_forget(void) { s_state++; }
 
@@ -274,8 +303,8 @@ static void remember_focus(jkGuiMenu* menu) {
     jkGuiElement* e = focus_of(menu);
     if (!e) return;
     int i = 0;
-    while (i < 8 && s_left[i].menu != menu) i++;
-    if (i == 8) i = s_left_next++ % 8;
+    while (i < 16 && s_left[i].menu != menu) i++;
+    if (i == 16) i = s_left_next++ % 16;
     s_left[i].menu    = menu;
     s_left[i].element = (int)(e - menu->paElements);
     s_left[i].state   = s_state;
@@ -306,7 +335,7 @@ void jkp_menu_opened(jkGuiMenu* menu) {
         if (e->type == ELEMENT_TEXTBUTTON && e->hoverId == 0 && first->type == ELEMENT_PICBUTTON) page = first;
         if (!control && (e->type == ELEMENT_CHECKBOX || e->type == ELEMENT_SLIDER)) control = e;
     }
-    for (int i = 0; i < 8 && !is_dialog(menu); i++)
+    for (int i = 0; i < 16 && !is_dialog(menu); i++)
         if (s_left[i].menu == menu && s_left[i].state == s_state && can_focus(&menu->paElements[s_left[i].element]))
             back = &menu->paElements[s_left[i].element];
     jkGuiElement* e = menu->focusedElement;
@@ -321,6 +350,9 @@ void jkp_menu_opened(jkGuiMenu* menu) {
     for (jkGuiElement* t = menu->paElements; t->type != ELEMENT_END && !title[0]; t++)
         if (t->bIsVisible) text_of(t, title, sizeof(title));
     jkp_log("MENU %s: %s%s", title, e ? text_of(e, focus, sizeof(focus)) : "no focus", e == menu->focusedElement ? " (field)" : "");
+#ifndef ESP_PLATFORM
+    if (!is_map(menu)) check_arrows(menu, e);
+#endif
     if (is_map(menu)) {
         static const char16_t help[] = u"Arrows turn, WASD move, + - zoom, O orbit, R reset";
         menu->paElements[0].wstr = help;
@@ -470,11 +502,7 @@ bool jkp_menu_event(const jkp_event_t* event) {
     switch (event->kind) {
         case JKP_EV_KEY:
             if (event->down && s_pointer) s_pointer = false, s_dirty = true;
-            // The keyboard page reads the key to bind as the game does. And a key
-            // that a menu saw go down can go up in the game, or the other way round.
-            if (is_binding()) return false;
             jkp_menu_key(event->code, event->down);
-            if (!event->down) return false;
             break;
         case JKP_EV_CHAR:
             if (menu && !is_binding() && event->code >= 32) message(WM_CHAR, event->code, 0);
