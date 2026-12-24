@@ -14,6 +14,9 @@
   love it . . I quit via menu". The films are now as wide as the panel.
 - 2026-12-24, on build 6935ca4 (films full width): "yes that looked, sounded and played great !". Not named in the answer,
   so still open: save and load by hand, the end of level 1 with the Force stars, a gamepad.
+- 2026-12-25, watching the tour of Mysteries of the Sith on the badge: "looks and sounds great", "might do with wider screen
+  even (widening)", then "could be nice to PPA widen as an option". On the result: "yes .. looks great", "perfect", "wow this
+  is all awesome".
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
@@ -27,11 +30,13 @@
   VIDEO, MUSIC; 729 MB) and `/sd/jediknight-mots` (Mysteries of the Sith, the same layout; 410 MB). No multiplayer files.
 - Shared through the tanmatsu MCP server. Own folders: `/sd/jediknight`, `/sd/apps/com.annejan.jediknight`.
 
-## After the main game works
-- Mysteries of the Sith (the human has the GOG installer): the engine's `Main_bMotsCompat`, data in `/sd/jediknight-mots`,
-  films in SAN format, a choice at the start. Memory and speed of its levels not known.
+## Mysteries of the Sith
+- One app for both games: `Main_bMotsCompat`, data in `/sd/jediknight-mots`, a choice at the start when both are on the card.
+- Each game has its own player folder and settings.
 
 ## Open for the human
+- Mysteries of the Sith has no button for its films, as in the original. The page behind it works, but its titles are the
+  makers' own ("4 - s1l2e").
 - The engine is a function-by-function reconstruction of JK.EXE, under a licence of its own that allows free use. A
   release in the app repository is a separate question. No push yet: nobody asked for one.
 
@@ -42,8 +47,14 @@
 | Badge 1 | Same engine on the badge, upstream's polygons and the port's (`port/jkp_ngon.h`) in turn, 320x200, no sound | Levels 01, 03 and 09, 8 view directions each, standing still. The port's: 24 to 27 ms a picture on average, 18 to 36 at the extremes (41, 39 and 38 pictures a second on average, worst 28). Upstream's: 33 to 36 ms on average, worst 46. Walking in level 03: 19 to 42 ms. Drawing pixels takes 9 to 11 ms, the game itself 6, finding what is visible 1 to 12, showing the picture 2. Loading a level takes 11 to 14 s, plus 8 s start-up. 13 MB PSRAM and 60 KB internal RAM stay free |
 | Badge 2 (bd6ee04) | All parts: menus, controls, files, sound, music, films | A script went from the opening film through the menus, a film and level 01 to a save, a load and the Escape menu; no crash. Level load 3.5 s (was 11 to 14), save 0.4 s, load of a save 0.2 s in the same level. In level 01 with sound and music 32 to 37 pictures a second. Mixer 176 us for a block of 11.6 ms (1.5 % of a core). Film picture 3.5 ms, at most 12.4. Free: internal 64 KB, PSRAM 12.9 to 13.8 MB. Film 25a in full: 257 of 257 pictures shown, none late, decoded in 6.5 ms, at most 14.5. |
 | Badge 3 (6935ca4) | Films 800 pixels wide; 13 faults from a check of the whole by four testers and four doubters; a typed name replaces the offered one; test runs write in `player-test/` | Tour of all 28 level entries (build 5528c0a): 0 problems, with saves, loads, deaths and restarts. Level load 1.5 to 4.3 s, at most 23.2 MB used, 128 KB lost over the tour. Film 25a in the new size. Not tried on the badge: the power button during a load, a full card. |
+| Badge 4 (e7b5837) | Mysteries of the Sith: levels, films, menus, choice of the game. Jedi Knight has its colour effects (red flash of a hit) and the faster search for rooms. The picture is 400x200 over the whole panel; the setup has the page "Display" (wide, stretched by the PPA, original) | Tour of all 14 levels of Mysteries of the Sith (build f031bc7): 0 problems, load 3.4 to 5.2 s, at most 22.4 MB, 266 KB lost. One film in full: 130 of 130 shown, 0 late, 1.8 ms a picture, 19 at most. Walk in 03katarn, ms a picture, first and second half: 320x200 36.8 and 24.0, stretched 34.7 and 27.8, wide 41.3 and 34.0 (the way walked differs a little with the speed). Switching four times in a level works. Not tried on the badge by hand: the choice screen, the new keys, the new weapons |
 
 ## Lessons for the skill
+- An engine with a fixed sideways view angle loses the top and bottom in a wide picture. Keep the focal length of the 320x200
+  picture and add the sides. Proof: the middle 320 columns are nearly the same as before. Badge: yes. Belongs: display.md.
+- "The same as the library" is no proof when the library is wrong: libsmusher mixes the wrong neighbours in codec 48, and every
+  film had wrong specks. The second agent found it with another decoder's source. Badge: no. Belongs: delegation.md.
+- A film's turns are 5 ms and a level's 30 ms: a test that quits after N turns stops a film early. Badge: yes. Belongs: playtest.md.
 - A test run must not use the player's own saves: give it its own folder. The tour wrote 26 saved games into the human's
   player, because the engine takes the last player. Source: `jkp_config.players`, 6935ca4. Badge: yes. Belongs: playtest.md.
 - Merging parts that were each tested alone: the file layer read a whole 50 MB film to see whether it was there, so every
@@ -444,3 +455,336 @@ level!" on the PC only: `_sprintf` in `jk.c` is `vsnprintf(s, 0x7FFF, ...)`, and
 with the stack in the last 32 KB below 4 GB that range wraps, so glibc cuts the
 last letter of each name ("rydefault.a"). In gdb: `set disable-randomization off`.
 The badge's stacks are far from there.
+
+### Films of Mysteries of the Sith (branch m-films)
+
+#### The files
+There are 23 films, not 24, and each name in the episode and in the levels' scripts is there: `jkmintro.san`, 9 that open a
+level (`s1l1ocs.san`: a script calls `jkStartupCutscene`, after the level is loaded) and 13 that follow one (`s1l1ecs.san`,
+`finale.san`). They are SMUSH files, "ANIM" version 2:
+
+- 12 pictures a second (the header says so, and the sound's length fits), not 15. 640x350; only `jkmintro.san` is 640x300.
+- Pictures in codec 48: whole ones (kinds 0 and 2) at a new scene, blocks of 8x8 (kind 3) after it. 380 KB for the largest,
+  16 KB on average. Three quarters of all blocks do not move. `s5l2ocs.san` has three pictures in codec 1 too, each below one
+  in codec 48 that covers it: not decoded, here and in libsmusher.
+- Sound (IACT): 22050 Hz stereo, in pieces of 1024 frames: a length, one byte with a shift for each side, then a byte for each
+  value, or 0x80 and the value in full. 2.2 seconds of it come with the first picture, so 1 to 2.2 seconds are always in hand.
+- STOR keeps a picture, FTCH shows it again: `jkmintro.san`, `s1l1ecs.san`, `s2l2aecs.san`, `s4l2ocs.san`.
+- TRES has the number of the subtitle, with each picture. These texts are not in `ui/cutStrings.uni` (that is Jedi Knight's)
+  but in `misc/cogStrings.uni`: 25001 is COG_95001. All 148 are there. A text that begins with `|` shows also without
+  "full subtitles" (aliens who speak their own language), as upstream.
+
+#### What there is
+- libsmusher has a fault, and the first version here had it too. In the blocks that are mixed from one or four colours
+  (codes 0xFF and 0xFD) the points to the left are those beside rows 0, 2, 4 and 6. libsmusher takes rows 0, 2, 3 and 4.
+  JKM.EXE of the GOG version (0x56b71d and 0x56b7ef: the pointer goes down two rows, three times) and ScummVM's codec48.cpp
+  agree. The fault changes 6988 of the 11745 pictures, in all 23 films: specks of a wrong colour that stay and move along,
+  up to 839 clearly wrong points in a picture (`s4l2ocs.san`, picture 245). JKM.EXE also confirms the rest: the table of
+  motions, the change of buffers, the table of mixed colours. The films use no other flags.
+- `port/jkp_san.c`: the decoder, from libsmusher's knowledge (MIT, named in the file). `port/jkp_reel.h`: what the player asks
+  from a decoder, one structure for both. `port/jkp_reader.c`: reads the card in whole blocks; it was a part of `jkp_smk.c`.
+  `jkp_smk.h` is gone.
+- The next picture's chunk is read while the present one waits (`ahead`), 64 KB in a turn, because 380 KB take the card 40 ms.
+  Smacker films read as before.
+- A block that did not move costs nothing when both buffers have it, and the shown picture gets only the blocks that changed.
+- 350 lines leave 34 for texts, which is two lines of the subtitle's font. So a subtitle lies as low as it can: up to two
+  lines are below the picture, three (6 of the 148) begin over its lower edge, with a black outline. "Paused" is at the top
+  of the picture. The rows under a text are kept and put back before the next picture is decoded. In all palettes of these
+  films 255 is white and 0 is black, also while a film fades.
+- Films of 300 lines are as before, also `jkmintro.san`.
+- Only Esc and Enter end a film (on a controller B, Back, A and Start, which are these keys in menus). The handler still had the left mouse button and Ctrl in it; no event got there.
+- A new player of Mysteries of the Sith gets `jkmintro.san` in the list of films he has seen. It was `01-02a.smk`, which that
+  game does not have.
+- The original has no "Cutscenes" button in its main menu (`jkGUIMain.c`, `Main_bDevMode`). The page behind it works, tried
+  with all 23 films; its names are the developers' ("4 - s1l2e"). To show it: element 4 visible.
+
+#### Checked on the PC
+| Check | Result |
+| --- | --- |
+| All 23 films against libsmusher with its fault corrected (rows 3 and 4 made 4 and 6 in `codec48.c`): picture, palette, subtitle number, sound | 11745 pictures and all sound identical, also with a wider picture buffer |
+| All 25 Smacker films, decoder before and after | 29493 pictures and their sound identical; player's shots and WAV of two films too |
+| Sound of `jkmintro.san` after the mixer, 23 s | identical |
+| 2190 damaged or cut copies of seven films, address and undefined-behaviour sanitizer | they end or are refused; no bad access, no memory lost |
+| Each piece of the decoder's memory refused in turn | the film is skipped, or plays without STOR; nothing lost |
+| All 9 films that open a level, each started by its own level | they open, Esc goes to the level; sound of `s1l1ocs.san` equals the file's, no sound of the level in it |
+| Memory while a film plays over its level (32-bit PC) | 15.7 to 19.2 MB; Jedi Knight's level 9 needs 20.4 MB while it loads |
+| The game with both sanitizers: three films with pause, subtitles and skip | no message |
+| `s2l2aecs.san` against the real clock | 10.835 s (10.833 wanted), none late |
+| Pause, Esc, Enter, power button in a film, missing film, cut film, film - level - film - Force page - film - level | right |
+| test_menus.sh, check_input.py, b01, b03, b09 | as before: 63 right; 5cf17bd0, 96c4a98a, 57529bfc |
+
+Not tried on a badge.
+
+#### Cost (the badge's compiler, in the simulator of tanmatsu-gta, tools/rvsim; not measured on the badge)
+| Film | Instructions for a picture | L2 misses | Most, after the first picture |
+| --- | --- | --- | --- |
+| 25a.smk, 46a.smk | 1.20, 1.08 million | 3846, 3538 | 1.9 million, 8295 |
+| s1l1ocs.san | 0.29 | 2396 | 1.0 million, 22719 |
+| s1l3ocs.san (most instructions) | 0.69 | 6353 | 1.2 million, 22677 |
+| s2l4ecs.san (most misses) | 0.58 | 8647 | 1.6 million, 22199 |
+
+25a.smk took 6.5 ms on the badge, with its reading. With the same ratio a .san takes 2 to 5 ms, and 15 to 20 at a new scene,
+of the 83 ms that a picture has.
+
+PSRAM during a film: 1.5 MB (sound ring 256 KB, file 630 KB, two pictures 440 KB, table of mixed colours 64 KB, texts 60 KB),
+and 220 KB more in the four films with STOR. The films that open a level play while that level is in memory.
+
+#### Lessons
+- "The same as the reference" says nothing about faults of the reference. Compare with a second decoder, or with the
+  original program, and look at pictures at full size: the specks were too small to see in a reduced picture.
+- Read the file's own header before planning for a frame rate: 12, not 15.
+- A decoder with two buffers: a block that did not move twice is already right in both. One flag for each block saves
+  most of the memory traffic of a codec that copies everything.
+- The badge's compiler makes byte loads of an unaligned 4-byte memcpy (`-mstrict-align` is its default). Motion vectors are
+  mostly unaligned: read whole words and shift.
+- Text over a film's picture must be taken off before the next picture, or the decoder keeps it. Compare a late picture of
+  a run with and one without subtitles: they must be the same.
+
+#### For the merge
+- `main/main.c` does not compile since bcee39a: `jkp_missing_data` has a new argument. The badge build here was made with
+  `false` in that place, not committed: the screens part has that file.
+- `jkp_files.c`: one line, `.san` is a film as `.smk` is. Without it each look whether a film is there reads all of it.
+- `patch_files.py`: two entries more for `World/jkPlayer.c`, the first film in the list.
+- `sources.cmake`: `jkp_san.c jkp_reader.c`. `jkp_port.h`: a comment.
+
+## Mysteries of the Sith: the menus and the choice of the game
+
+Part "screens". To be merged into NOTES.md; the table is for the README.
+
+### The choice at the start (port/jkp_choice.c)
+
+- One program, two folders on the card: `/jediknight` and `/jediknight-mots`,
+  each with `resource`, `episode`, `MUSIC` and its own `player`.
+- `jkp_data_look()` looks at the three archives of each game. An archive is
+  *missing*, *cut off* (the last entry of its table goes beyond the end of the
+  file) or *there*. In all six GOG archives the last entry ends exactly at the
+  end of the file. Damage in the middle is not seen here.
+- Files of one game only: it starts with no question. Files of both: the
+  choice. When one of the two is not whole, it is dark, its missing files are
+  named, and it cannot be chosen. No whole game: the text screen names all six
+  files and what is wrong with each.
+- Missing films or music do not stop a game; one line says so.
+- Keys: arrows or Tab, Enter or a space bar, Esc to the launcher. Mouse: point
+  and click on a picture. Controller: d-pad or left stick, A or Start, B.
+- The last choice is in `/jediknight/last-game.txt` and written only when it changes.
+- The pictures and letters are the games' own: `bkmain.bm` and three fonts,
+  read from the player's archives. Without them (a cut archive) there is an
+  empty frame. Nothing of the games is in the repository. The picture is 800x480 in
+  16 bits, in PSRAM, and everything is freed before the engine starts.
+- `main/message.c` draws the text screen, without anything of the badge, so
+  that a PC can draw it too. It breaks long lines: 58 letters fit.
+
+- A read that fails once is tried again, for the check as well as for the
+  pictures, as in the engine's own reader. If one game's pictures stay
+  unreadable, the texts take the other game's letters.
+- The badge starts USB 3 seconds after the app, so a mouse or controller works
+  in the choice only after that. The keyboard works at once.
+- About 1.2 MB are read for the two pictures and the letters. With the card
+  model of NOTES.md, and 2 KB for each command, that is about half a second.
+  **Not measured on the badge.**
+
+On the PC:
+
+    build/host/jediknight choose <card folder> "right shot:name enter" [script] [level]
+    tools/host/test_choice.sh <Jedi Knight's data> <MotS data> <folder for pictures>
+    cmake -G Ninja -S tools/host -B build/hostmsg -DMESSAGE=ON && cmake --build build/hostmsg --target message
+
+### The badge's start
+
+- The log, `autorun.txt`, the profile and the pictures of a test belong to the
+  app: `jkp_app_file()`. That is `/sd/jediknight`, or `/sd/jediknight-mots`
+  when only that folder exists.
+- `set game mots` at the start of a line in `autorun.txt` chooses the game;
+  the default is Jedi Knight, or the only game that is whole. A script never
+  sees the choice. Its players are in `player-test` of that game's folder.
+
+### Faults found in the menus of MotS
+
+- The steps to the side were turned round: the engine negates this axis in
+  MotS, so its keys need the other flag. Tested by position with A, D and the stick.
+- The main menu showed upstream's version text; it is gone, and the gap of
+  the multiplayer button is closed.
+- The sound page had a line about the sounds that MotS took away.
+- The names of weapons ran into the keys in the list of controls: that column is wider now.
+- Items 43 and 52 to 57 had no name in the message when they are chosen.
+- No fault, as in the original: MotS has no button for the films (upstream
+  shows it only in developer mode; the titles are the makers' own names), and
+  in a level the powers can only be looked at.
+- Farsight takes all controls. It ends with Activate, with its own key held for
+  more than one picture, or by itself after some seconds. `tap` in a script is
+  one picture, which is too short to end it.
+
+### Keys in Mysteries of the Sith
+
+All keys of Jedi Knight stay the same, except that the numbers choose this
+game's weapons. The same number again takes the other weapon of a pair.
+
+| Key | Weapon | Key | Weapon |
+|---|---|---|---|
+| 1 | Lightsaber / fists | 6 | Repeater |
+| 2 | Bryar / BlasTech pistol | 7 | Rail / seeking detonator |
+| 3 | Stormtrooper rifle / with scope | 8 | Automatic / manual sequencer |
+| 4 | Thermal / flash detonator | 9 | Concussion rifle |
+| 5 | Bowcaster | 0 | Carbonite gun |
+
+| Key | Force power | Key | Force power |
+|---|---|---|---|
+| F5 | Jump | K | Grip |
+| F6 | Speed | \ | Destruction |
+| Fn + F1 (F7) | Seeing | Fn + Right (End) | Deadly sight |
+| Fn + F2 (F8) | Pull | / | Farsight |
+| H | Healing | N | Projection |
+| M | Persuasion | J | Saber throw |
+| B | Blinding | P | Push |
+| , | Absorb | Fn + F6 (F12) | Chain lightning |
+| . | Protection | Fn + Backspace (Delete) | What was chosen last |
+
+F2 field light, F3 IR goggles, F4 bacta tank. V, F and G choose and use any
+power, as in Jedi Knight. The right stick of a controller, pressed, is key 1.
+No default key, as in Jedi Knight: Free Look (it is always on), Screenshot, Debug.
+
+### Tests
+
+- `tools/host/test_menus.sh` sees by `episode/JKM.goo` which game it has:
+  `mots-menus-*.txt` and `mots-menus.log`. Use data without `resource/video`.
+- `tools/host/check_input.py` does the same with `mots-input-*.txt`: each weapon
+  key twice, each power, the steps to the side.
+- The benchmarks need a fresh or unused player folder: after the menu test the
+  same folder gave another checksum for b03 (a setting of the player changed).
+
+### Second look (the check of this part)
+
+Run on the PC, all right unless it says otherwise:
+
+- All tests above again, for both games; b01, b03 and b09 have the same checksums.
+- Each of the first 30 reads of the choice failing once: before, 16 of the 30 lost a picture, the title,
+  the line with the keys or other text. Now none does.
+- 120 pairs of small archives with damaged tables, pictures and letters, with the address and
+  undefined-behaviour sanitizers: no message, no crash.
+- A new player, quit, a new process: every key of the table still works, also the steps to the side.
+- Removing the only player leads to "New Player"; the credits run to their end and go back to the menu.
+- The stars screen with all four columns open: the arrows get to them. A column with "Choose 2" locks
+  its other powers when two are taken; that is the game's rule.
+- The power button in the choice leaves.
+- The dark blue credits are the makers' colours, the same as in Jedi Knight.
+- The names of the items are those of the game's own texts (COG_00043, COG_00052 to 57).
+- Both badge builds link: `TEST=1` and `RELEASE=1`.
+- Not looked at by anybody: the choice on a real panel, its time from a real card, the keys with Fn, USB in the choice.
+
+## Mysteries of the Sith: playing all of it
+
+What was done on branch m-play, on the PC (32-bit build). Nothing here ran on the badge; the badge build links.
+
+### Run the tests
+
+    tools/host/check_mots.py <data folder of MotS> [script ...]                                     about 6 s
+    tools/host/check_mots.py --game build/host-asan/jediknight <data folder>                        about 20 s
+    SHOTS=<folder> tools/host/check_mots.py ...                                                      keeps pictures and logs
+
+16 scripts `tools/host/scripts/mots-*.txt`, 329 conditions: weapons, Force powers, items, scope, cannon, cameras, swimming, doors,
+steps to the side, long messages, every actor of the 14 levels (105), all level ends to the credits (by a cheat, and by each level's own cog),
+mines, the tour with memory and music, rooms in
+view. The new script commands are in `port/jkp_play.c` (list at its top): give, arm, power, item, spawn, target, near, swim, still, room,
+cog, say, seen, bins, view, count.
+
+`test_menus.sh` needs a data folder without `resource/video` and with real files, not links: `cp --reflink=always` makes one that costs nothing.
+
+### Faults that were found, all in MotS only
+
+| What | Where it is corrected |
+|---|---|
+| Steps to the side went the wrong way: MotS turns this axis round | `jkp_binds.c` (the screens part has the same change: take theirs) |
+| Scope, infrared goggles, Force seeing, pain and pick-ups had no colour: the engine writes the level's palette over its result | `affected()` in `jkp_platform.c` |
+| Long spoken messages were cut at the right edge and at 127 characters | `jkp_message.c`, patch of `Main/jkDev.c` |
+| The frame of the security camera's picture was half outside 320x200 | patch of `Main/jkHudCameraView.c` |
+| A saved game in the seat of the E-WEB cannon: after loading, the cannon stood in the player's eyes | patch of `Dss/sithGamesave.c` (one more attachment is written, in the format as it is) |
+| In halls of many small rooms the search for what is in view did not end: 183,652 openings for one picture in s1l4, 112,899 in s5l4 | `jkp_seen.c` |
+| Saved games of up to 797 KB did not fit the 704 KB buffer | `jkp_files.c`: 896 KB in MotS |
+
+**Colours in Jedi Knight.** The same fault is in Jedi Knight: no red flash when hit, no green picture with the infrared goggles. It was left as
+it is, because the human knows and likes the game as it is. To have it there too: take `!jkp_config.mots ||` out of `affected()`. A decision for the human.
+
+**What is in view** (`jkp_seen.c`). The engine enters a room again for every way that leads to it. The third walk from a room cannot change anything
+when two walks before had frames at least as big and were not stopped by a room that is not on the way now. Those are left out.
+Proof: 14,519 views in 26 levels of both games (100 rooms of each, 6 directions; fewer where a room ends the level or kills) have the same rooms in the same order with
+the same frames, and the same picture checksums. Most openings for one picture: before 183,652, after 4,963 (s4l3) in that survey. The check looked at 150 rooms of each
+MotS level again, with the head up and down and in the air: 11,364 views, the same rooms, frames and pictures, and higher counts: 12,927 (s5l3, before 15,382;
+high above the big cave, only for a moment in a jump), 7,855 (s1l4), 5,085 (s4l3), 2,206 (s5l4, before 132,056). In mots-seen.txt 26,752, after 3,241.
+More remembered walks for a room (KEEP 16 for 4) give 9,902 in the worst place and 4 to 17 % less on average for nearly four times the memory: not taken. Jedi Knight's most is 8,859
+(15maw) and stays, as the short way is on in MotS only; `jkp_seen_on = 1` would bring 15maw to 4,491 with the same pictures.
+
+### Memory (tour, PC)
+
+MotS: most 19,729 KB, lost over the tour 572 KB (352 KB are the music's buffers, made once). Jedi Knight in the same build: 18,041 KB, lost 104.
+Highest while loading and in play:
+
+| Level | after load | most | reads | KB read |
+|---|---|---|---|---|
+| s1l1 | 16,330 | 17,774 | 888 | 19,100 |
+| s1l2 | 16,769 | 18,089 | 887 | 18,670 |
+| s1l3 | 15,463 | 17,364 | 839 | 18,088 |
+| s1l4 | 15,309 | 16,664 | 782 | 16,699 |
+| s2l1 | 17,808 | 19,487 | 838 | 20,131 |
+| s2l2a | 17,343 | 18,709 | 950 | 21,675 |
+| s2l2b | 18,084 | 19,668 | 929 | 21,426 |
+| s2l4 | 16,876 | 18,376 | 853 | 19,515 |
+| s4l1 | 15,965 | 17,584 | 859 | 19,671 |
+| s4l2 | 15,749 | 16,963 | 838 | 16,294 |
+| s4l3 | 17,330 | 19,026 | 822 | 19,510 |
+| s5l2 | 14,279 | 18,290 | 682 | 16,171 |
+| s5l3 | 14,951 | 16,332 | 710 | 16,135 |
+| s5l4 | 16,954 | 18,474 | 786 | 18,369 |
+
+"most" of a level includes the level before it, while both are partly there. The worst is s2l2b. On the badge Jedi Knight took about 2.8 MB more
+than on the PC, so 22.5 to 23 MB of 28 is expected: about 5 MB free. That is an estimate, to be measured. The buffers of a film come on top.
+`jkp_seen.c` takes 108 bytes for each room (at most about 120 KB, PSRAM).
+
+Loading reads 1.1 times what Jedi Knight's biggest levels read (at most 21.7 MB against 19.3) in 1 to 5 opens, so perhaps 4 s on the badge (not measured)
+where Jedi Knight's take 3.5.
+
+### Values are the same as with upstream's readers
+
+`cmake -DCHECK_PARSE=ON` compares every number that the port's fast readers return with upstream's: tour of MotS 4,326,473 lines, Jedi Knight 4,489,296,
+no difference; this includes the scrambled text files. `test_parse`: the same.
+
+### Music
+
+Every level's `00_soundtrack.cog` gives start, end and loop; with the engine's rules the first tracks are 13 6 13 12 10 4 6 10 14 14 10 14 8 9.
+Checked by mots-tour.txt. With 2-second tones as tracks: s1l3 plays 13 14, then 7 to 14 again and again (15 does not exist); s4l3 10 to 12, then
+6 to 12; s2l2a 4 5 6; s5l3 only 8. MotS's tracks 12 to 14 have the names of Jedi Knight's, so the two games must not share a MUSIC folder.
+
+### Speed
+
+60 rooms of each level in 4 directions, on the PC, time without showing the picture: MotS's median is 0.30 to 0.77 ms, Jedi Knight's 0.28 to 0.60.
+Triangles, lines and pixels are about the same. So 30 to 40 pictures a second are expected on the badge, not measured. s5l3 and s5l4 are the slowest.
+The 0.87 ms for the scene in s4l1 came from a busy PC: the count of openings there is 140 in each picture, the time 0.04 ms.
+Times on a PC that others use are worth little; compare the counts (COUNT and SEEN lines).
+
+### Good to know
+
+- s2l1 empties the pockets at its start: give things from picture 60 on.
+- Pull, blinding, grip, push, deadly sight and chain lightning must be held (20 to 40 pictures) on a target.
+- The cannon is left by taking another weapon, as in the original. In the scope, pressing both fire keys in the same picture changes the
+  zoom twice: also the original.
+- Leaving the page of the Force stars by keys: four times right, five times down is Ok.
+- Bin 93 (weapons suppressed) is 1 in s5l2, s5l3 and s5l4; in s2l4 all weapons are gone until Mara finds them.
+
+### What the check added
+
+- `mots-goals.txt`: each level ends by its own cog (`cog NAME 27 -1 2` sends a message to the cog itself), with the voice, ship or camera that it waits for; the last
+  level by taking the fists with key 1, which gives the credits. s1l2 ends where the player walks into sector 281: seen in a random run, in the script it is the cheat.
+- Losing works too: in s1l3 three wrong shots of the cannon start the level again.
+- `mots-mines.txt`: mines of the levels go off (tried in s2l2a, s2l2b, s4l1, s4l2, s5l2).
+- By hand, with the sanitizer build and no report: every kind of thing to pick up in every level (183 of 188 were still there to take), doors and lifts with all keys (71 of 105 door, lift and
+  switch cogs moved something; the other 34 were not looked into one by one, some of their names say locked or broken), death, load, save and a new level while in the scope, in the cannon's seat, in
+  the security camera, with goggles and with Force powers, and random keys in all 14 levels (28 runs, more than 110,000 pictures).
+- One crash found by that: the script's own `save` between two levels, where there is no player. The game's own saves are not called there. Corrected in `jkp_tour.c`.
+- `jkp_seen.c` forgets its rooms also when a new level's first picture has the same number as the last one of the level before.
+- The game's real tracks go on to the next one and start again (s1l1, s2l2a, s4l3, s5l3, 465 s each).
+- Jedi Knight's whole tour gives the same picture checksum as before this branch (a225baff); it needs 2.4 MB less while loading, as its level texts are read in parts too.
+
+### At the merge
+
+- `jkp_binds.c`, `main/main.c`: take the versions of the screens part. `jkp_files.c`: the films part has the same line for .san.
+- `sources.cmake`: jkp_play.c, jkp_message.c, jkp_seen.c are new. `patch_jk.py`: entries for sithRender.c, jkDev.c, jkHudCameraView.c, sithGamesave.c.
+- After it: check_mots.py (mots-ends.txt goes through the films: more keys may be needed when they play), test_menus.sh, check_input.py, b01 b03 b09.
