@@ -1,0 +1,16 @@
+# Steps to the side: A is left, D is right, as in Jedi Knight. The engine turns this axis round in this game.
+at 5 look 0 0
+at +2 player a
+at +1 down slideleft
+at +15 up slideleft
+at +5 player b
+at +1 down slideright
+at +30 up slideright
+at +5 player c
+at +2 axis lx -32000
+at +30 axis lx 0
+at +5 player d
+at +2 quit
+expect player("b").x < player("a").x - 0.1
+expect player("c").x > player("b").x + 0.1
+expect player("d").x < player("c").x - 0.1

@@ -1,0 +1,43 @@
+# All weapons and both ways to fire them, at a guard who stands still: the ammunition that they take and what they do to him.
+level s2l1_palace.jkl
+at 60 still 1
+at +1 console diediedie
+at +1 console gimmestuff
+at +1 console invincible on
+at +1 look 180 0
+at +10 bins all
+each W BIN AMMO AWAY KEY: fists 121 0 0.2 fire, fists2 121 0 0.2 fire2, bryar 122 11 1 fire, bryar2 122 11 1 fire2, strifle 123 11 1 fire, strifle2 123 11 1 fire2, thermal 124 124 1 fire, thermal2 124 124 1 fire2, repeater 126 12 1 fire, repeater2 126 12 1 fire2, rail 127 15 1.5 fire, rail2 127 15 1.5 fire2, charge 128 128 1.5 fire, charge2 128 128 1.5 fire2, concussion 129 12 1.5 fire, concussion2 129 12 1.5 fire2, saber 131 0 0.25 fire, saber2 131 0 0.25 fire2, blastech 132 11 1 fire, blastech2 132 11 1 fire2, scoped 133 11 1.7 fire, flash 134 134 1 fire, flash2 134 134 1 fire2, crossbow 135 12 1 fire, crossbow2 135 12 1 fire2, seeker 137 91 1.5 fire, seeker2 137 91 1.5 fire2, carbonite 140 90 0.4 fire
+at +1 give 11 400
+at +1 give 60 200
+at +1 arm $BIN
+at +25 look 180 0
+at +1 spawn gammorean $AWAY
+at +5 bins $W.a
+at +1 target $W.a
+at +1 down $KEY
+at +7 shot $W
+at +25 up $KEY
+at +5 bins $W.b
+at +1 player $W
+at +30 target $W.b
+at +1 shot $W-after
+expect player("$W").weapon == $BIN
+expect $AMMO == 0 or bins("$W.b")[$AMMO] < bins("$W.a")[$AMMO]
+end
+# The charge that waits for the second key.
+at +1 arm 138
+at +25 look 180 0
+at +1 spawn gammorean 1.5
+at +5 bins set.a
+at +1 hit fire
+at +20 bins set.b
+at +5 count set.b +seqchrg
+at +1 hit fire2
+at +20 bins set.c
+at +5 quit
+expect bins("set.b")[128] == bins("set.a")[128] - 1
+expect bins("set.b")[138] == bins("set.a")[138] + 1
+expect bins("set.c")[138] == bins("set.a")[138]
+each W: fists, fists2, bryar, bryar2, strifle, strifle2, thermal2, repeater, repeater2, rail, concussion, concussion2, saber, saber2, blastech, blastech2, scoped, crossbow, crossbow2, seeker, seeker2
+expect target("$W.b").health < target("$W.a").health
+end

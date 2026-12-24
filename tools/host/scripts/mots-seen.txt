@@ -1,0 +1,45 @@
+# The rooms in view are the same, in the same order, without (.0) and with (.1) the port's short way (port/jkp_seen.c).
+# The worst places of the slowest levels; tried once with 14,519 views of 26 levels of both games.
+level s1l4_astdestruct.jkl
+at 40 still 1
+each R: 4, 10, 14, 29, 33, 43, 45, 53, 60, 88
+at +1 room $R 100
+at +40 look 0 0
+at +0 seen 0
+at +1 seen a0-$R.0
+at +0 seen 1
+at +1 seen a0-$R.1
+at +0 look 120 0
+at +0 seen 0
+at +1 seen b0-$R.0
+at +0 seen 1
+at +1 seen b0-$R.1
+at +0 look 240 0
+at +0 seen 0
+at +1 seen c0-$R.0
+at +0 seen 1
+at +1 seen c0-$R.1
+end
+at +5 level s5l4_lowersith.jkl
+at +40 still 1
+each R: 4, 10, 14, 29, 33, 43, 45, 53, 60, 88
+at +1 room $R 100
+at +40 look 0 0
+at +0 seen 0
+at +1 seen a1-$R.0
+at +0 seen 1
+at +1 seen a1-$R.1
+at +0 look 120 0
+at +0 seen 0
+at +1 seen b1-$R.0
+at +0 seen 1
+at +1 seen b1-$R.1
+at +0 look 240 0
+at +0 seen 0
+at +1 seen c1-$R.0
+at +0 seen 1
+at +1 seen c1-$R.1
+end
+at +1 quit
+expect all_seen_same()
+expect most_openings() < 6000

@@ -1,0 +1,10 @@
+# The security cameras: the picture of the camera with its frame, then back.
+level s2l2a_katraasii.jkl
+at 60 cog s1l3_cameraviewswitch.cog
+at +5 view one
+at +1 shot one
+at +120 view back
+at +1 shot back
+at +1 quit
+expect int(view("one").actor, 16) & 0x80000000 and view("one").focus == 8 and view("one").add == "0,50,25"
+expect not int(view("back").actor, 16) & 0x80000000 and view("back").focus == 10 and view("back").add == "0,0,0"

@@ -504,7 +504,7 @@ static stdFile_t file_open(const char* name, const char* mode) {
     size_t n = strlen(f->path);
     if (!n || f->path[n - 1] == '/') return 0;
     if (mode[0] == 'w') {
-        f->room = is_save(f->path) ? 704 * 1024 : 8 * 1024; // the largest saved game is 675 KB
+        f->room = !is_save(f->path) ? 8 * 1024 : jkp_config.mots ? 896 * 1024 : 704 * 1024; // the largest saved game is 675 KB, of Mysteries of the Sith 797 KB
         f->data = aligned(f->room); // without memory the file fails when it is closed, with a message
         f->kind = WRITER;
     } else if (n > 4 && (!strcasecmp(f->path + n - 4, ".gob") || !strcasecmp(f->path + n - 4, ".goo"))) {

@@ -1,0 +1,22 @@
+# The scoped rifle: the picture in the scope, a saved game with it, the zoom by hand.
+level s1l1_rebelbase.jkl
+at 60 still 1
+at +1 give 133 1
+at +0 give 123 1
+at +0 give 11 200
+at +1 arm 133
+at +30 hit fire2
+at +10 view in
+at +0 shot in
+at +1 save sc
+at +5 arm 122
+at +30 view out
+at +0 shot out
+at +1 load sc
+at +10 view again
+at +0 player again
+at +0 shot again
+at +2 quit
+expect view("in").fov < 30 and view("in").filter == "1,0,0" and int(view("in").actor, 16) & 0x20000000
+expect view("out").fov == 98 and view("out").filter == "0,0,0" and not int(view("out").actor, 16) & 0x20000000
+expect view("again").fov == view("in").fov and view("again").filter == "1,0,0" and player("again").weapon == 133

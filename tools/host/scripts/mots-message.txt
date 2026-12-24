@@ -1,0 +1,6 @@
+# What is said in the level can be longer than a line of the picture. Look at the picture.
+at 40 say COG_61104
+at +1 shot message
+at +1 state a
+at +1 quit
+expect state("a").gui == 5

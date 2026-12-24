@@ -235,6 +235,28 @@ PATCHES = {
         ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
          "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
     ],
+    "Dss/sithGamesave.c": [
+        # A saved game in the seat of the E-WEB cannon: the cannon is tied to the player with physics of its own, which
+        # was not saved. After a load it stood beside the player's eyes on the floor.
+        ("(v7->attach_flags & (SITH_ATTACH_NOMOVE|SITH_ATTACH_FORCE_SERIALIZE)) != 0",
+         "(v7->attach_flags & (SITH_ATTACH_NOMOVE|SITH_ATTACH_FORCE_SERIALIZE|SITH_ATTACH_THING)) != 0"),
+    ],
+    "Main/jkHudCameraView.c": [
+        # The corners of the security camera's picture are made for 640x480: they were half outside this one.
+        ('#include "jkHudCameraView.h"\n', '#include "jkHudCameraView.h"\n#include "General/stdMath.h"\n'),
+        ("        pBmIter++;\n        \n        if (pBmIter >= &jkHudCameraView_aBitmaps[4]) {\n",
+         "        if (*pBmIter->pBitmap) {\n            const tRasterInfo* size = &(*(*pBmIter->pBitmap)->mipSurfaces)->format;\n"
+         "            pBmIter->unk4 = stdMath_ClampInt((int)pBmIter->unk4, 0, iVar1 - (int)size->width);\n"
+         "            pBmIter->unk5 = stdMath_ClampInt((int)pBmIter->unk5, 0, iVar2 - (int)size->height);\n        }\n"
+         "        pBmIter++;\n        \n        if (pBmIter >= &jkHudCameraView_aBitmaps[4]) {\n"),
+    ],
+    "Main/jkDev.c": [
+        # A long message goes on in the next line (jkp_message.c).
+        ("    v1 = jkDev_log_55A4A4;\n    if ( jkDev_log_55A4A4 >= 5 )\n    {\n        v2 = 0;\n        v3 = 0;\n        while ( jkDev_aEntries[v3].timeMsExpiration == -1 )\n",
+         "    if ( Main_bMotsCompat )\n    {\n        char16_t line[128];\n        const char16_t *rest = jkp_message_break(str, line);\n        if ( rest )\n        {\n"
+         "            jkDev_PrintUniString(line);\n            return jkDev_PrintUniString(rest);\n        }\n    }\n"
+         "    v1 = jkDev_log_55A4A4;\n    if ( jkDev_log_55A4A4 >= 5 )\n    {\n        v2 = 0;\n        v3 = 0;\n        while ( jkDev_aEntries[v3].timeMsExpiration == -1 )\n"),
+    ],
     "Gameplay/sithInventory.c": [
         ("    jkDev_DebugLog(sithInventory_g_aTypes[typeId].fpath);\n", "    jkDev_DebugLog(jkp_item_name(typeId));\n"),
     ],
@@ -272,6 +294,18 @@ PATCHES = {
         ("        sithRender_BuildVisibleSectorList(sithCamera_g_pCurCamera->sector, rdCamera_g_pCurCamera->pClipFrustum, 0.0, 0);\n",
          None, None),
         ("sithRender_numSpritesToDraw < 8 )", "sithRender_numSpritesToDraw < 64 )"),
+        # The walk through the rooms in view: not a third time from the same room (port/jkp_seen.c).
+        ("    // Added: noclip\n    if (sithPlayer_bNoClippingRend) return;\n    \n    v45 = pSector->clipVisited;\n",
+         "    // Added: noclip\n    if (sithPlayer_bNoClippingRend) return;\n    if (jkp_seen_known(pSector, pFrustrum, depth)) return;\n"
+         "    v45 = pSector->clipVisited;\n"),
+        ("        if (adjoinIter->sector->clipVisited)\n#endif\n        {\n            continue;\n        }\n\n"
+         "        // Added\n        if (++sithRender_adjoinSafeguard >= 0x100000) {\n            stdPlatform_Printf(\"Hit safeguard...\\n\");\n"
+         "            break;\n        }\n\n        adjoinSurface = adjoinIter->surface;\n\n        adjoinMat",
+         "        if (adjoinIter->sector->clipVisited)\n#endif\n        {\n            jkp_seen_stopped(adjoinIter, depth);\n            continue;\n"
+         "        }\n\n        // Added\n        if (++sithRender_adjoinSafeguard >= 0x100000) {\n"
+         "            stdPlatform_Printf(\"Hit safeguard...\\n\");\n            break;\n        }\n\n"
+         "        adjoinSurface = adjoinIter->surface;\n\n        adjoinMat"),
+        ("    pSector->clipVisited = v45;\n}\n", "    pSector->clipVisited = v45;\n    jkp_seen_done(pSector, pFrustrum, depth);\n}\n"),
     ],
     "Raster/rdCache.c": [
         # For the hardware path, which is not used.
@@ -309,7 +343,7 @@ PATCHES = {
 # Files that need the port's header.
 HEADER_AFTER = {
     "Devices/sithSound.c", "Gui/jkGUIDialog.c", "Gui/jkGUIMain.c", "Gui/jkGUIRend.c", "Gui/jkGUIPlayer.c", "Gui/jkGUISaveLoad.c", "jk.c", "Gameplay/sithInventory.c",
-    "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
+    "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c", "Main/jkDev.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }
 

@@ -19,7 +19,8 @@ PATCHES = {
     ],
     "Win95/stdGob.h": [
         ("    size_t memorySz;\n#endif\n} GobFileHandle;",
-         "    size_t memorySz;\n    void* pWhole; // what to free for pMemory\n#endif\n} GobFileHandle;"),
+         "    size_t memorySz;\n    void* pWhole; // what to free for pMemory, or for the part of a big text\n"
+         "    const char* pPart;\n    size_t partStart, partEnd;\n#endif\n} GobFileHandle;"),
     ],
     "Win95/stdGob.c": [
         # A damaged or cut-off archive is named.
@@ -38,9 +39,9 @@ PATCHES = {
          "    pGob->entries = (stdGobEntry *)STD_ALLOC(sizeof(stdGobEntry) * pGob->numFiles);\n"),
         ("        result->pMemory = (intptr_t)data;\n", "        result->pMemory = (intptr_t)data;\n        result->pWhole = data;\n"),
         # Read whole only when it is read as text; the others through the archive's blocks.
-        ("    result->memorySz = 0;\n#endif\n", "    result->memorySz = 0;\n    result->pWhole = NULL;\n#endif\n"),
+        ("    result->memorySz = 0;\n#endif\n", "    result->memorySz = 0;\n    result->pWhole = NULL;\n    result->partEnd = 0;\n#endif\n"),
         ("    if (pHandle->pMemory) {\n        free((void*)pHandle->pMemory);\n",
-         "    if (pHandle->pMemory) {\n        free(pHandle->pWhole);\n        pHandle->pWhole = NULL;\n"),
+         "    free(pHandle->pWhole);\n    pHandle->pWhole = NULL;\n    if (pHandle->pMemory) {\n"),
         ("    const char *result;\n    Gob *gob;\n\n#ifdef QOL_IMPROVEMENTS\n",
          "    const char *result;\n    Gob *gob;\n\n    stdGob_ReadWhole(pGobFileHandle);\n#ifdef QOL_IMPROVEMENTS\n"),
         ("    const char16_t *ret_; // edi\n\n", "    const char16_t *ret_; // edi\n\n    stdGob_ReadWhole(f);\n"),
@@ -48,14 +49,32 @@ PATCHES = {
          "static bool stdGob_ReadWhole(GobFileHandle* f)\n{\n"
          "    if (f->bIsMemoryMapped) return true;\n"
          "    if (f->entry->fileSize <= 0) return false;\n"
+         "    free(f->pWhole);\n"
+         "    f->pWhole = NULL;\n"
          "    f->pMemory = (intptr_t)jkp_archive_whole(f->parent->hGobFile, f->entry->fileOffset, f->entry->fileSize, &f->pWhole);\n"
          "    if (!f->pMemory) return false;\n"
          "    f->memorySz = f->entry->fileSize;\n"
          "    f->bIsMemoryMapped = 1;\n"
          "    return true;\n}\n\n"
-         "// The text from where the file is now, for jkp_text_line().\n"
+         "// The text from where the file is now, for jkp_text_line(). A level is up to 4.2 MB of text, on top of all that is\n"
+         "// made of it, and needs that in one piece: of a big text only a part is in memory. At least 16 KB, or all of the rest.\n"
          "const char* jkp_text_here(void* pHandle, size_t* pLeft)\n{\n"
          "    GobFileHandle* f = (GobFileHandle*)pHandle;\n"
+         "    size_t size = f->entry->fileSize, at = f->offset;\n"
+         "    if (!f->bIsMemoryMapped && f->entry->fileSize > 512 * 1024) {\n"
+         "        if (at >= size) return *pLeft = 0, \"\";\n"
+         "        if (!f->partEnd || at < f->partStart || at > f->partEnd || (f->partEnd - at < 16 * 1024 && f->partEnd < size)) {\n"
+         "            free(f->pWhole);\n"
+         "            f->pWhole = NULL;\n"
+         "            f->partStart = at;\n"
+         "            f->partEnd = size - at < 256 * 1024 ? size : at + 256 * 1024;\n"
+         "            f->pPart = (const char*)jkp_archive_whole(f->parent->hGobFile, f->entry->fileOffset + at, f->partEnd - at, &f->pWhole);\n"
+         "            if (!f->pPart) return f->partEnd = 0, NULL;\n"
+         "        }\n"
+         "        f->parent->pCurHandle = 0; // the other functions must look for their place again\n"
+         "        *pLeft = f->partEnd - at;\n"
+         "        return f->pPart + (at - f->partStart);\n"
+         "    }\n"
          "    if (!stdGob_ReadWhole(f)) return NULL;\n"
          "    *pLeft = (size_t)f->offset < f->memorySz ? f->memorySz - f->offset : 0;\n"
          "    return (const char*)f->pMemory + f->offset;\n}\n"
@@ -66,6 +85,9 @@ PATCHES = {
         # A file of an archive as text, or NULL for another file.
         ("int jkRes_FEof(stdFile_t fd)\n",
          "void* jkp_text_handle(intptr_t fd)\n{\n"
+         "#ifdef JKP_CHECK_PARSE\n"
+         "    if (getenv(\"JKP_UPSTREAM_TEXT\")) return NULL; // the lines of upstream's own reader, to compare\n"
+         "#endif\n"
          "    return jkRes_aFiles[fd - 1].useLowLevel ? NULL : jkRes_aFiles[fd - 1].gobHandle;\n}\n\n"
          "int jkRes_FEof(stdFile_t fd)\n"),
     ],
