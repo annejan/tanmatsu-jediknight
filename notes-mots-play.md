@@ -8,8 +8,9 @@ What was done on branch m-play, on the PC (32-bit build). Nothing here ran on th
     tools/host/check_mots.py --game build/host-asan/jediknight <data folder>                        about 20 s
     SHOTS=<folder> tools/host/check_mots.py ...                                                      keeps pictures and logs
 
-14 scripts `tools/host/scripts/mots-*.txt`, 299 conditions: weapons, Force powers, items, scope, cannon, cameras, swimming, doors,
-steps to the side, long messages, every actor of the 14 levels (105), all level ends to the credits, the tour with memory and music, rooms in
+16 scripts `tools/host/scripts/mots-*.txt`, 329 conditions: weapons, Force powers, items, scope, cannon, cameras, swimming, doors,
+steps to the side, long messages, every actor of the 14 levels (105), all level ends to the credits (by a cheat, and by each level's own cog),
+mines, the tour with memory and music, rooms in
 view. The new script commands are in `port/jkp_play.c` (list at its top): give, arm, power, item, spawn, target, near, swim, still, room,
 cog, say, seen, bins, view, count.
 
@@ -33,7 +34,10 @@ it is, because the human knows and likes the game as it is. To have it there too
 **What is in view** (`jkp_seen.c`). The engine enters a room again for every way that leads to it. The third walk from a room cannot change anything
 when two walks before had frames at least as big and were not stopped by a room that is not on the way now. Those are left out.
 Proof: 14,519 views in 26 levels of both games (100 rooms of each, 6 directions; fewer where a room ends the level or kills) have the same rooms in the same order with
-the same frames, and the same picture checksums. Most openings for one picture: before 183,652, after 4,963 (s4l3); in mots-seen.txt 26,752, after 3,241. Jedi Knight's most is 8,859
+the same frames, and the same picture checksums. Most openings for one picture: before 183,652, after 4,963 (s4l3) in that survey. The check looked at 150 rooms of each
+MotS level again, with the head up and down and in the air: 11,364 views, the same rooms, frames and pictures, and higher counts: 12,927 (s5l3, before 15,382;
+high above the big cave, only for a moment in a jump), 7,855 (s1l4), 5,085 (s4l3), 2,206 (s5l4, before 132,056). In mots-seen.txt 26,752, after 3,241.
+More remembered walks for a room (KEEP 16 for 4) give 9,902 in the worst place and 12 % less on average for four times the memory: not taken. Jedi Knight's most is 8,859
 (15maw) and stays, as the short way is on in MotS only; `jkp_seen_on = 1` would bring 15maw to 4,491 with the same pictures.
 
 ## Memory (tour, PC)
@@ -91,6 +95,20 @@ Times on a PC that others use are worth little; compare the counts (COUNT and SE
   zoom twice: also the original.
 - Leaving the page of the Force stars by keys: four times right, five times down is Ok.
 - Bin 93 (weapons suppressed) is 1 in s5l2, s5l3 and s5l4; in s2l4 all weapons are gone until Mara finds them.
+
+## What the check added
+
+- `mots-goals.txt`: each level ends by its own cog (`cog NAME 27 -1 2` sends a message to the cog itself), with the voice, ship or camera that it waits for; the last
+  level by taking the fists with key 1, which gives the credits. s1l2 ends where the player walks into sector 281: seen in a random run, in the script it is the cheat.
+- Losing works too: in s1l3 three wrong shots of the cannon start the level again.
+- `mots-mines.txt`: mines of the levels go off (tried in s2l2a, s2l2b, s4l1, s4l2, s5l2).
+- By hand, with the sanitizer build and no report: every kind of thing to pick up in every level (178 of them), doors and lifts with all keys (71 of 105 door, lift and
+  switch cogs moved something, the others are locked, broken or wait for something else), death, load, save and a new level while in the scope, in the cannon's seat, in
+  the security camera, with goggles and with Force powers, and random keys in all 14 levels (28 runs, about 110,000 pictures).
+- One crash found by that: the script's own `save` between two levels, where there is no player. The game's own saves are not called there. Corrected in `jkp_tour.c`.
+- `jkp_seen.c` forgets its rooms also when a new level's first picture has the same number as the last one of the level before.
+- The game's real tracks go on to the next one and start again (s1l1, s2l2a, s4l3, s5l3, 465 s each).
+- Jedi Knight's whole tour gives the same picture checksum as before this branch (a225baff); it needs 2.4 MB less while loading, as its level texts are read in parts too.
 
 ## At the merge
 

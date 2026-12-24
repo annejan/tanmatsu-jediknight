@@ -16,6 +16,7 @@
 //     at 50 still 1           the enemies stand still (0: they move)
 //     at 50 cog s1l3_cameraviewswitch.cog 1 0  the player does this (1: uses it, 14: touches it, 0: only a line; SITH_MESSAGE)
 //                             to the first (0) surface or thing of the level's first cog with this script
+//     at 50 cog S1L1_endlevel.cog 27 -1 2  the cog itself gets the message (27: user0) with this number
 //     at 50 room 3 40         the player goes to the fourth (they count from 0) of 40 rooms, spread over the level
 //     at 50 seen NAME         a line with the rooms in view; seen 0, seen 1: without and with the short way (jkp_seen.c)
 //     at 50 say COG_61104     a message, from the game's own texts
@@ -164,7 +165,7 @@ static void view(SithThing* player, const char* label) {
     const stdPalEffect* e = &stdPalEffects_state.effect;
     const SithCamera*   c = sithCamera_g_pCurCamera;
     jkp_log("VIEW %s: camera %d focus %d fov %.2f filter %d,%d,%d tint %.2f,%.2f,%.2f add %d,%d,%d fade %.2f sector %x thing %x actor %x "
-            "physics %x speed %.3f sound %d",
+            "physics %x speed %.3f things %d",
             label, c->type, c->pPrimaryFocusThing ? c->pPrimaryFocusThing->type : -1, c->rdCamera.fov, (int)e->filter.x, (int)e->filter.y, (int)e->filter.z,
             e->tint.x, e->tint.y, e->tint.z, (int)e->add.x, (int)e->add.y, (int)e->add.z, e->fade, player->sector ? (unsigned)player->sector->flags : 0,
             (unsigned)player->flags, (unsigned)player->actorParams.flags, (unsigned)player->physicsParams.flags,
@@ -193,12 +194,17 @@ static void count(const char* label, const char* name) {
                 first->light, (int)first->moveType);
 }
 
-static void act(SithThing* player, const char* name, int message, int skip) {
+static void act(SithThing* player, const char* name, int message, int skip, float number) {
     const SithCogScript* script = stdHashtbl_Find(sithCog_g_pHashtable, name);
     SithWorld*           world  = sithWorld_g_pCurrentWorld;
-    const sithCog*       cog    = NULL;
+    sithCog*             cog    = NULL;
     for (int i = 0; i < world->numCogs && !cog; i++)
         if (script && world->aCogs[i].pScript == script) cog = &world->aCogs[i];
+    if (cog && skip < 0) {
+        jkp_log("COG %s: message %d with %g", name, message, number);
+        sithCog_SendMessageEx(cog, message, SENDERTYPE_THING, player->idx, SENDERTYPE_THING, player->idx, 0, number, 0, 0, 0);
+        return;
+    }
     for (int i = 0; cog && i < sithCog_numSurfaceLinks; i++) {
         if (sithCog_aSurfaceLinks[i].cog != cog || skip-- > 0) continue;
         jkp_log("COG %s: message %d from surface %d", name, message, (int)(sithCog_aSurfaceLinks[i].surface - world->surfaces));
@@ -233,8 +239,8 @@ bool jkp_play_command(const char* command, const char* arg) {
         return true;
     }
     char  first[40] = "", second[40] = "";
-    int   link = 0;
-    sscanf(arg, "%39s %39s %d", first, second, &link);
+    int   link = 0, number = 0;
+    sscanf(arg, "%39s %39s %d %d", first, second, &link, &number);
     const int   bin   = atoi(first);
     const float value = second[0] ? jkp_atof(second) : 1.0f;
     if (n < 4 && (bin < 0 || bin >= SITHBIN_NUMBINS)) return true;
@@ -257,7 +263,7 @@ bool jkp_play_command(const char* command, const char* arg) {
         else jkp_seen_on = bin;
         break;
     case 14: room(player, bin, value); break;
-    case 13: act(player, first, second[0] ? atoi(second) : SITH_MESSAGE_ACTIVATE, link); break;
+    case 13: act(player, first, second[0] ? atoi(second) : SITH_MESSAGE_ACTIVATE, link, number); break;
     case 12: say(first); break;
     case 11: target(player, first); break;
     case 10: g_debugmodeFlags = bin ? g_debugmodeFlags | DEBUGFLAG_NO_AI : g_debugmodeFlags & ~DEBUGFLAG_NO_AI; break;

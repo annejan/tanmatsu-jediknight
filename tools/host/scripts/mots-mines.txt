@@ -1,0 +1,15 @@
+# A mine that is part of a level goes off when the player walks into it.
+level s4l1_escortship.jkl
+at 100 still 1
+at +0 player before
+at +0 bins before
+at +0 count before sequencermine
+at +1 near sequencermine 0.1
+at +1 down up
+at +10 up up
+at +40 bins after
+at +0 player after
+at +0 count after sequencermine
+at +1 quit
+expect count("after").all == count("before").all - 1
+expect player("after").health + bins("after")[60] < player("before").health + bins("before")[60]

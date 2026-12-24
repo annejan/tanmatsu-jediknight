@@ -48,6 +48,7 @@ static int     s_size, s_walks;
 static int*    s_way;  // the walk at each place of the way
 static int*    s_stop; // the deepest that stopped it so far
 static int     s_tick;
+static int     s_deepest; // since the last report
 static bool    s_too_deep;
 static SithSector* s_first;
 
@@ -74,12 +75,13 @@ static flex_t area(const walk_t* w) {
 
 // At the start of a walk: true if it would change nothing.
 bool jkp_seen_known(SithSector* sector, const rdClipFrustum* frame, int depth) {
+    if (depth > s_deepest) s_deepest = depth;
     if (!on()) return false;
     if (depth >= DEEP) s_too_deep = true; // from here on nothing is written down
     const SithWorld* world = sithWorld_g_pCurrentWorld;
     if (!depth) {
         s_too_deep = false;
-        if (sithRender_lastRenderTick < s_tick && s_rooms) memset(s_rooms, 0, s_size * sizeof(room_t)); // counts from 1 again
+        if (sithRender_lastRenderTick <= s_tick && s_rooms) memset(s_rooms, 0, s_size * sizeof(room_t)); // another level: counts from 1 again
         s_tick = sithRender_lastRenderTick;
         if (world->numSectors > s_size) {
             jkp_big_free(s_rooms);
@@ -149,7 +151,7 @@ void jkp_seen_done(SithSector* sector, const rdClipFrustum* frame, int depth) {
     *least = now;
 }
 
-// For the script: a line that is the same with and without this, but for the last two numbers.
+// For the script: a line that is the same with and without this, but for the last three numbers.
 extern int sithRender_adjoinSafeguard;
 void jkp_seen_report(const char* label) {
     uint32_t sum = 2166136261u;
@@ -160,6 +162,7 @@ void jkp_seen_report(const char* label) {
         all += whole;
         sum = (sum ^ (uint32_t)(2 * (sector - sithWorld_g_pCurrentWorld->aSectors) + whole)) * 16777619u;
     }
-    jkp_log("SEEN %s: rooms %d without a frame %d sum %08x openings %d left out %d", label, (int)sithRender_g_numVisibleSectors, all, (unsigned)sum,
-            sithRender_adjoinSafeguard, on() ? jkp_seen_left_out : 0);
+    jkp_log("SEEN %s: rooms %d without a frame %d sum %08x openings %d left out %d deepest %d", label, (int)sithRender_g_numVisibleSectors, all, (unsigned)sum,
+            sithRender_adjoinSafeguard, on() ? jkp_seen_left_out : 0, s_deepest);
+    s_deepest = 0;
 }

@@ -50,7 +50,8 @@ static const char* s_loading; // what the engine loads now
 static void save(const char* name) {
     char file[80];
     snprintf(file, sizeof(file), "%s.jks", name);
-    if (!sithGamesave_Save(file, 1, 1, NULL)) jkp_log("SAVE %s was refused", file);
+    // Between two levels there is no player: the engine would read from address 0.
+    if (!sithPlayer_g_pLocalPlayerThing || !sithGamesave_Save(file, 1, 1, NULL)) jkp_log("SAVE %s was refused", file);
 }
 
 static void load(const char* name) {
