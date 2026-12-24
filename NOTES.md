@@ -3,6 +3,8 @@
 ## The human's answers
 - 2026-12-24, in the Dark Forces session: "what is chance of DF2". Told: about 80 % for a playable port, a smooth one
   50/50, 15 to 25 pictures a second expected; start with a small test. "let's go".
+- 2026-12-24, after the measured speed (about 40 pictures a second) and the question to build the full port, starting with
+  controls and sound: "then on to DF2".
 
 ## Decisions
 - First a speed test, nothing more: a PC build without a window that draws the first level with the engine's own
