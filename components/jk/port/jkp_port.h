@@ -73,6 +73,43 @@ extern jkp_counters_t jkp_counters;
 #define JKP_COUNT(what, n) ((void)0)
 #endif
 
+// --- Events: from the devices to the engine ---
+typedef enum { JKP_EV_KEY, JKP_EV_CHAR, JKP_EV_MOUSE_MOVE, JKP_EV_MOUSE_BUTTON, JKP_EV_WHEEL, JKP_EV_PAD_AXIS, JKP_EV_PAD_BUTTON } jkp_event_kind_t;
+typedef struct { uint8_t kind; bool down; uint16_t code; int16_t x, y; } jkp_event_t; // KEY: DIK_ code; CHAR: Unicode; MOUSE_BUTTON: 0 left, 1 right, 2 middle; PAD_*: index in code, value in x
+bool jkp_event_next(jkp_event_t* out);   // the machine: the badge's devices or the PC's script; false when there is none
+void jkp_pump(void);                     // engine side: moves the events into the engine, once a picture and in each menu turn
+
+// --- Menus and screens (jkp_screens.c) ---
+// Menus, films, credits and the loading screens are 640x480 with a palette of
+// their own, and are shown only when they changed.
+#define JKP_MENU_WIDTH  640
+#define JKP_MENU_HEIGHT 480
+struct jkGuiMenu;
+void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb); // the machine: such a picture, 256 x r g b
+void jkp_rest(int ms);                       // the machine: a menu has nothing to do for so long
+bool jkp_in_game(void);                      // false: a menu, a film, the credits or a loading screen
+bool jkp_menu_event(const jkp_event_t* event); // jkp_pump asks this first; false: the event is for the game
+void jkp_menu_key(int dik, bool down);       // a key for the menus, also for a gamepad's buttons
+void jkp_menu_changed(void);                 // the menu's picture is new
+void jkp_menu_present(void);                 // shows it, when it is new
+void jkp_menu_shot(const char* name);
+int  jkp_menu_turn(void);                    // Window_MessageLoop: one turn of a menu that waits
+void jkp_menu_opened(struct jkGuiMenu* menu); // chooses the first focus
+void jkp_menu_forget(void);                  // the game goes on: the next menu starts at its first item
+void jkp_message_box(const uint16_t* text, const uint16_t* caption);
+const char* jkp_item_name(int type);
+void jkp_film_missing(const char* path);
+void jkp_engine_error(const char* text) __attribute__((noreturn));
+void jkp_default_player(uint16_t* name, int size);
+void jkp_last_player(uint16_t* name, int size);
+void jkp_player_chosen(const uint16_t* name);
+void jkp_default_save(uint16_t* name, int size, int saves);
+bool jkp_screens_command(const char* command, const char* arg); // a test script's line
+bool jkp_missing_data(const char* folder, char* text, size_t size); // true: text says which files are not there
+// jkp_engine.c
+bool jkp_next_turn(void);                    // ends a turn of the test script and starts the next; false: the script quits
+void jkp_leave(void) __attribute__((noreturn)); // out of the engine from inside a menu: jkp_engine_run returns
+
 #ifdef __cplusplus
 }
 #endif

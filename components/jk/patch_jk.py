@@ -86,6 +86,12 @@ PATCHES = {
          "        if (0) {\n            char aCwd[sizeof(aResolvedDirectory)];\n"),
         ("    struct stat st;\n    return stat(path, &st) == 0",
          "    struct stat st;\n    char aPath[256];\n    jkp_path(aPath, sizeof(aPath), path);\n    return stat(aPath, &st) == 0"),
+        # New players and removed ones and saves.
+        ("    _mkdir(tmp, 0777);\n", "    jkp_path(tmp, sizeof(tmp), path);\n    _mkdir(tmp, 0777);\n"),
+        ("    unlink(tmp);\n", "    jkp_path(tmp, sizeof(tmp), lpFileName);\n    unlink(tmp);\n"),
+        ("    dir = opendir(tmp);\n    if (!dir)\n        return 0;\n\n    while ((entry = readdir(dir)) != NULL && result == 1) {",
+         "    {\n        char aPath[256];\n        jkp_path(aPath, sizeof(aPath), tmp);\n        strcpy(tmp, aPath);\n    }\n"
+         "    dir = opendir(tmp);\n    if (!dir)\n        return 0;\n\n    while ((entry = readdir(dir)) != NULL && result == 1) {"),
     ],
     "Platform/Common/stdEmbeddedRes.c": [
         # Asked for every file that is opened: look in the app only, not on the card.
@@ -134,13 +140,87 @@ PATCHES = {
          "        size_t to_read = size;\n        if (pGobFileHandle->offset >= pGobFileHandle->memorySz) {"),
     ],
     "Win95/Windows.c": [
-        ('    jk_printf("FATAL ERROR: %s\\n", tmp);\n    while(1);\n', '    jkp_fatal(tmp);\n', None),
+        ('    jk_printf("FATAL ERROR: %s\\n", tmp);\n    while(1);\n', '    jkp_engine_error(tmp);\n', None),
+        # The game's key handler stayed after a level: Escape in a film or the
+        # credits then opened the menu of a level that was gone, and crashed.
+        ("#ifndef SDL2_RENDER\n    if ( Windows_bInittedGdi )\n#endif\n    {", "    {"),
     ],
     "Gui/jkGUIDialog.c": [
-        # Nobody can press OK in a test.
         ("    jkGuiDialog_Ok_buttons[0].wstr = stringA;\n    jkGuiDialog_Ok_buttons[1].wstr = stringB;\n",
          "    jkp_error_dialog(stringB);\n    jkGuiDialog_Ok_buttons[0].wstr = stringA;\n    jkGuiDialog_Ok_buttons[1].wstr = stringB;\n", None),
     ],
+    # --- Menus (port/jkp_screens.c) ---
+    "jk.c": [
+        ("int jk_MessageBoxW(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType)\n{\n    assert(0);\n",
+         "int jk_MessageBoxW(HWND hWnd, LPCWSTR lpText, LPCWSTR lpCaption, UINT uType)\n{\n    jkp_message_box(lpText, lpCaption);\n"),
+    ],
+    "Gui/jkGUI.c": [
+        # The game's picture has another size than the menus: set the mode each time.
+        ("    if ( !v3 && stdDisplay_bModeSet && v4 == Video_curMode && stdDisplay_bPaged == 1 || stdDisplay_SetMode(v4, palette, 1) )",
+         "    if ( stdDisplay_SetMode(v4, palette, 1) )"),
+    ],
+    "Gui/jkGUIRend.c": [
+        ("static jkGuiMenu *jkGuiRend_activeMenu = NULL;", "jkGuiMenu *jkGuiRend_activeMenu = NULL;"),
+        ("static int32_t jkGuiRend_bNeedPaint = 1;", "int32_t jkGuiRend_bNeedPaint = 1;"),
+        ("    jkGuiRend_FocusElementDir(menu, FOCUS_NONE);\n", "    jkp_menu_opened(menu);\n"),
+        # Back to the caller of the engine, not out of the program.
+        ("            jk_exit(msgret);\n", "            jkp_leave();\n"),
+        # A dialog leaves its picture behind: draw the menu below it with its background.
+        ("#ifndef TARGET_RETRO_HOMEBREW\n#ifdef STD3D_SUPPORTS_HD_ASSETS", "#if 1\n#ifdef STD3D_SUPPORTS_HD_ASSETS"),
+        # Keep the backgrounds until the last menu closes: each is read from the card.
+        ("        jkGuiRend_bNeedPaint = 1;\n\n#ifdef STDBITMAP_PARTIAL_LOAD\n    for (int i = 0; i < 35; i++) {\n",
+         "        jkGuiRend_bNeedPaint = 1;\n\n#ifdef STDBITMAP_PARTIAL_LOAD\n    for (int i = 0; i < 35 && !jkGuiRend_menuNestDepth; i++) {\n"),
+    ],
+    "Gui/jkGUIPlayer.c": [
+        ("    jkPlayer_playerShortName[0] = 0; // Added\n", "    jkp_last_player(jkPlayer_playerShortName, 32);\n"),
+        ("#ifdef TARGET_DREAMCAST\n                // Added: pre-fill", "#if 1\n                // Added: pre-fill"),
+        ('__wcsncpy(jkGuiPlayer_awTmp_555D28, u"Player", 6);', "jkp_default_player(jkGuiPlayer_awTmp_555D28, 16);"),
+        ("    while ( v14 );\n    jkGuiRend_DarrayFree(&a1a);\n",
+         "    while ( v14 );\n    jkp_player_chosen(jkPlayer_playerShortName);\n    jkGuiRend_DarrayFree(&a1a);\n"),
+    ],
+    "Gui/jkGUIMain.c": [
+        ("                stdPrintf(pHS->errorPrint, \".\\\\Gui\\\\jkGUIMain.c\", 297, \"Cannot find cutscene '%s'.\\n\", v6);\n",
+         "                (void)v6;\n                jkp_film_missing(v12);\n"),
+        # No mods, no multiplayer: close the gaps.
+        ('3, {130, 430, 150, 40}, 1, 0, 0, 0, 0, 0, {0}, 0},\n    {ELEMENT_TEXTBUTTON, 17, 2, u"Expansions & Mods", 3, {370, 430, 150, 40}, 1,',
+         '3, {250, 430, 150, 40}, 1, 0, 0, 0, 0, 0, {0}, 0},\n    {ELEMENT_TEXTBUTTON, 17, 2, u"Expansions & Mods", 3, {370, 430, 150, 40}, 0,'),
+        ("        jkGuiMain_elements[0].rect.y = 160;\n        jkGuiMain_elements[1].rect.y = 220;\n        jkGuiMain_elements[2].rect.y = 280;\n",
+         "        jkGuiMain_elements[8].bIsVisible = jkGuiMain_elements[9].bIsVisible = 0;\n"
+         "        jkGuiMain_elements[0].rect.y = 190;\n        jkGuiMain_elements[1].rect.y = 220;\n        jkGuiMain_elements[2].rect.y = 255;\n"),
+    ],
+    "Gui/jkGUISingleplayer.c": [
+        # Its button is wider than the menu's own column, and it is for level makers.
+        ("    Main_bDevMode = 1;\n    jkGuiSingleplayer_buttons1", "    jkGuiSingleplayer_buttons1"),
+    ],
+    "Gui/jkGUIEsc.c": [
+        # The first focus: Escape, Enter goes on with the game.
+        ("        jkGuiRend_MenuSetEscapeKeyShortcutElement(&jkGuiEsc_menu, &jkGuiEsc_aElements[JKGUIESC_ELMT_RETURNTOGAME]);\n",
+         "        jkGuiRend_MenuSetEscapeKeyShortcutElement(&jkGuiEsc_menu, &jkGuiEsc_aElements[JKGUIESC_ELMT_RETURNTOGAME]);\n"
+         "        jkGuiRend_MenuSetReturnKeyShortcutElement(&jkGuiEsc_menu, &jkGuiEsc_aElements[JKGUIESC_ELMT_RETURNTOGAME]);\n"),
+    ],
+    "Gui/jkGUIForce.c": [
+        # Between two levels Escape did nothing, or pressed OK when the powers had been looked at in a level.
+        ("    jkGuiRend_MenuSetReturnKeyShortcutElement(jkGuiForce_pMenu, &jkGuiForce_pElements[EIDX_OK_BUTTON]);\n\n    int clicked;",
+         "    jkGuiRend_MenuSetReturnKeyShortcutElement(jkGuiForce_pMenu, &jkGuiForce_pElements[EIDX_OK_BUTTON]);\n"
+         "    jkGuiRend_MenuSetEscapeKeyShortcutElement(jkGuiForce_pMenu, &jkGuiForce_pElements[bEnableIdk ? EIDX_QUIT : EIDX_OK_BUTTON]);\n\n    int clicked;"),
+    ],
+    "Gui/jkGUISaveLoad.c": [
+        ("    _wcsncpy(jkGuiSaveLoad_word_559830, &jkGuiSaveLoad_word_559C54[8], 0xFFu);\n    jkGuiSaveLoad_word_559830[255] = 0;\n    while ( 1 )",
+         "    jkp_default_save(jkGuiSaveLoad_word_559830, 0xFF, jkGuiSaveLoad_numEntries);\n    while ( 1 )"),
+    ],
+    "Main/jkCredits.c": [
+        # It scrolled the picture on the screen, which this display does not give back.
+        ("        stdDisplay_VBufferCopy(&Video_menuBuffer, &Video_otherBuf, 0, 0, &a4, 0);\n",
+         "        stdDisplay_VBufferCopy(&Video_menuBuffer, &Video_menuBuffer, 0, 0, &a4, 0);\n"),
+        ("stdDisplay_ClearRect(&Video_otherBuf, 0, 0);", "stdDisplay_ClearRect(&Video_menuBuffer, 0, 0);", 2),
+        ("        JK_FREE(jkCredits_pVbuffer2);\n", "        stdDisplay_VBufferFree(jkCredits_pVbuffer2);\n"),
+        ("        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n",
+         "        stdDisplay_VBufferFree(jkCredits_pVbufferTmp);\n    jkCredits_pVbufferTmp = 0;\n"),
+    ],
+    "Gameplay/sithInventory.c": [
+        ("    jkDev_DebugLog(sithInventory_g_aTypes[typeId].fpath);\n", "    jkDev_DebugLog(jkp_item_name(typeId));\n"),
+    ],
+    # --- end of the menus ---
     "Win95/Video.c": [
         # One picture for the world, the weapon and the status displays.
         ("tVBuffer* Video_swEnsureWorldBuffer(void)\n{\n", "tVBuffer* Video_swEnsureWorldBuffer(void)\n{\n    return NULL;\n"),
@@ -149,6 +229,10 @@ PATCHES = {
     ],
     "Main/jkMain.c": [
         ("#ifdef TARGET_DREAMCAST\n    newW = 640;\n    newH = 480;\n#endif\n", "    jkp_video_size(&newW, &newH);\n", 2),
+        # A film that is not on the card is skipped without a word.
+        ("        stdString_CharToWchar(wTmp, jkMain_aLevelJklFname, 127);\n        wTmp[127] = 0;\n"
+         "        Windows_ErrorMsgboxWide(\"ERR_CANNOT_LOAD_FILE %s\", wTmp);\n        switch ( a1 )",
+         "        (void)wTmp;\n        jkp_log(\"FILM %s is not there\", jkMain_aLevelJklFname);\n        switch ( a1 )"),
     ],
     "Main/sithMain.c": [
         ("        int dbg_wr = sithGamesave_Save(v5, 1, 0, 0);\n",
@@ -206,7 +290,7 @@ PATCHES = {
 
 # Files that need the port's header.
 HEADER_AFTER = {
-    "Gui/jkGUIDialog.c",
+    "Gui/jkGUIDialog.c", "Gui/jkGUIMain.c", "Gui/jkGUIRend.c", "Gui/jkGUIPlayer.c", "Gui/jkGUISaveLoad.c", "jk.c", "Gameplay/sithInventory.c",
     "General/stdFileUtil.c", "Main/jkRes.c", "Win95/stdGob.c", "Win95/Windows.c", "Win95/Video.c", "Main/jkMain.c",
     "Main/sithMain.c", "Main/jkGame.c", "Engine/sithRender.c", "Raster/rdCache.c", "Raster/rdZRaster.c",
 }

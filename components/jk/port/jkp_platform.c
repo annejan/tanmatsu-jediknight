@@ -109,15 +109,22 @@ void stdDisplay_VBufferFree(tVBuffer* buffer) {
 }
 
 static void show(const char* shot) {
+    if (!jkGame_isDDraw) { // a menu
+        if (shot) jkp_menu_shot(shot);
+        return;
+    }
     if (!Video_menuBuffer.surface_lock_alloc) return;
-    const uint8_t* rgb = (const uint8_t*)(jkGame_isDDraw ? stdDisplay_masterPalette : stdDisplay_gammaPalette);
+    const uint8_t* rgb = (const uint8_t*)stdDisplay_masterPalette;
     int            w = Video_menuBuffer.format.width, h = Video_menuBuffer.format.height;
     if (shot) jkp_shot(shot, (const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
     else jkp_show((const uint8_t*)Video_menuBuffer.surface_lock_alloc, w, h, rgb);
 }
 void jkp_screenshot(const char* name) { show(name); }
 
-int stdDisplay_DDrawGdiSurfaceFlip() { return 1; }
+int stdDisplay_DDrawGdiSurfaceFlip() {
+    jkp_menu_changed();
+    return 1;
+}
 
 // --- std3D: no 3D hardware ---
 
@@ -190,7 +197,7 @@ int Window_bMouseLeft, Window_bMouseRight, Window_mouseWheelX, Window_mouseWheel
 
 int  Window_DefaultHandler(HWND wnd, UINT msg, WPARAM w, LPARAM l, void* unused) { return 0; }
 int  Window_ShowCursorUnwindowed(int show_it) { return stdControl_ShowMouseCursor(show_it); }
-int  Window_MessageLoop() { return 0; }
+int  Window_MessageLoop() { return jkp_menu_turn(); }
 void Window_SdlUpdate() {}
 void Window_SdlVblank() {}
 

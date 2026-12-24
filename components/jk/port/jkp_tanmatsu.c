@@ -91,6 +91,7 @@ void* jkp_fast_alloc(size_t size, const char* what) {
 #define MAX_WIDTH  400
 #define MAX_HEIGHT 240
 
+// One block in PSRAM: three pictures of the game, or one of a menu (640x480).
 static uint16_t*          pictures[3];
 static unsigned           next_picture;
 static DRAM_ATTR uint16_t lut[256];
@@ -106,6 +107,10 @@ static void IRAM_ATTR __attribute__((noinline)) convert(uint16_t* restrict dst, 
     }
 }
 
+static void make_lut(const uint8_t* rgb) {
+    for (int i = 0; i < 256; i++, rgb += 3) lut[i] = ((rgb[0] & 0xf8) << 8) | ((rgb[1] & 0xfc) << 3) | (rgb[2] >> 3);
+}
+
 void jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
     tpk_crashlog_progress();
     if (width > MAX_WIDTH || height > MAX_HEIGHT || (width & 3)) return;
@@ -116,7 +121,7 @@ void jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) 
         shown_width  = width;
         shown_height = height;
     }
-    for (int i = 0; i < 256; i++, rgb += 3) lut[i] = ((rgb[0] & 0xf8) << 8) | ((rgb[1] & 0xfc) << 3) | (rgb[2] >> 3);
+    make_lut(rgb);
     for (;;) {
         for (int i = 0; i < 3; i++) {
             uint16_t* p = pictures[(next_picture + i) % 3];
@@ -131,16 +136,40 @@ void jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) 
     }
 }
 
+// Nothing is drawn while a menu waits, so one picture is enough: wait until
+// the panel has the last one.
+void jkp_show_menu(const uint8_t* pixels, const uint8_t* rgb) {
+    tpk_crashlog_progress();
+    tpk_display_present_wait_ms(500);
+    if (shown_width != JKP_MENU_WIDTH) {
+        tpk_display_set_pixel_aspect(1.0f);
+        tpk_display_set_picture_size(JKP_MENU_WIDTH, JKP_MENU_HEIGHT);
+        shown_width  = JKP_MENU_WIDTH;
+        shown_height = JKP_MENU_HEIGHT;
+    }
+    make_lut(rgb);
+    convert(pictures[0], pixels, JKP_MENU_WIDTH * JKP_MENU_HEIGHT);
+    tpk_display_present_async(pictures[0]);
+}
+
+void jkp_rest(int ms) {
+    tpk_crashlog_progress(); // a menu that waits does not hang
+    vTaskDelay(pdMS_TO_TICKS(ms) + 1);
+}
+
 void jkp_shot(const char* name, const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
     char path[128];
     snprintf(path, sizeof(path), JKP_GAME_DIR "/%s.ppm", name);
     FILE* f = fopen(path, "wb");
     if (f == NULL) return;
     fprintf(f, "P6\n%d %d\n255\n", width, height);
-    static uint8_t row[MAX_WIDTH * 3];
+    static uint8_t row[128 * 3];
     for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) memcpy(row + 3 * x, rgb + 3 * pixels[y * width + x], 3);
-        fwrite(row, 3, width, f);
+        for (int x = 0; x < width; x += 128) { // a menu's line would take 2 KB of internal RAM
+            int n = width - x < 128 ? width - x : 128;
+            for (int i = 0; i < n; i++) memcpy(row + 3 * i, rgb + 3 * pixels[y * width + x + i], 3);
+            fwrite(row, 3, n, f);
+        }
     }
     fclose(f);
 }
@@ -162,9 +191,10 @@ static char* read_script(void) {
 }
 
 static void game_task(void* arg) {
-    jkp_config_t config = {.folder = JKP_GAME_DIR, .episode = "JK1", .level = "01narshadda.jkl",
+    jkp_config_t config = {.folder = JKP_GAME_DIR, .episode = "JK1", .level = NULL,
                            .width = 320, .height = 200, .step_ms = 0};
     config.script = read_script();
+    if (config.script) config.level = "01narshadda.jkl"; // or its own "set level"; without a script: the menus
     jkp_engine_run(&config);
     ESP_LOGI(TAG, "The game ended");
     quit_to_launcher(NULL);
@@ -213,10 +243,11 @@ static void keys_task(void* arg) {
 void jkp_tanmatsu_start(jkp_fatal_fn fatal) {
     show_error = fatal;
     heap_caps_register_failed_alloc_callback(alloc_failed);
-    for (int i = 0; i < 3; i++) {
-        pictures[i] = tpk_display_alloc_buffer(MAX_WIDTH, MAX_HEIGHT);
-        if (pictures[i] == NULL) quit_to_launcher("Not enough memory for the display.");
-    }
+    pictures[0] = tpk_display_alloc_buffer(JKP_MENU_WIDTH, JKP_MENU_HEIGHT);
+    if (pictures[0] == NULL) quit_to_launcher("Not enough memory for the display.");
+    _Static_assert(MAX_WIDTH * MAX_HEIGHT % 64 == 0 && 3 * MAX_WIDTH * MAX_HEIGHT <= JKP_MENU_WIDTH * JKP_MENU_HEIGHT,
+                   "three aligned pictures in one of a menu");
+    for (int i = 1; i < 3; i++) pictures[i] = pictures[0] + i * MAX_WIDTH * MAX_HEIGHT;
     tpk_display_init(320, 240);
     xTaskCreatePinnedToCore(keys_task, "jkp-keys", 8192, NULL, 7, NULL, 1);
     if (xTaskCreatePinnedToCoreWithCaps(game_task, "jkp-game", GAME_STACK, NULL, 5, &game_task_handle, 0,
