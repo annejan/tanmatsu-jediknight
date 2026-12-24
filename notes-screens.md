@@ -38,6 +38,19 @@
 - Cheats for tests: `thereisnotry` ends a level, `kill` kills (not in the
   opening scene of level 1, about 150 pictures). Stars come after level 4.
 - JK1 has no subtitles in its levels; those are for films.
+- Upstream takes `Windows_GdiHandler` away only after `Windows_InitGdi`, which
+  this build never calls. It stayed after a level, and Escape in the credits
+  or a film opened the menu of a level that was gone: a crash. Random keys
+  (400 steps, 60 runs) found it; the tests by hand had no game before the
+  credits.
+- A menu keeps its Escape item from the last time it was shown. The page of
+  the Force powers is used in a level and between levels: set it each time.
+  The PC build logs NO ESCAPE for a menu without one; only the first player's
+  page may do that, because there is nothing to go back to.
+- With fixed addresses (gdb, `setarch -R`) the PC build cannot load a level:
+  `_sprintf` gives `vsnprintf` a size of 0x7FFF, the stack ends less than that
+  below 4 GB, and glibc drops the last letter. In gdb use `set
+  disable-randomization off`. The badge's memory is not near 4 GB.
 
 ## Tests on the PC
 
@@ -50,7 +63,7 @@ the loading screens show all their steps.
 ## Results
 
 - b01, b03, b09: 122 pictures, faf19c92, d15c087e, 04730ae4: as before.
-- Badge build, TEST=1: links, 0x132f00 bytes, 62% free. Not run on a badge.
+- Badge build, TEST=1: links, 0x132f10 bytes, 62% free. Not run on a badge.
 
 ## For the merge
 
