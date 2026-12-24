@@ -173,9 +173,12 @@ static void make_lut(const uint8_t* rgb) {
 void jkp_show(const uint8_t* pixels, int width, int height, const uint8_t* rgb) {
     tpk_crashlog_progress();
     if (width > MAX_WIDTH || height > MAX_HEIGHT || (width & 3)) return;
-    if (width != shown_width || height != shown_height) {
+    static int shown_as = -1;
+    if (width != shown_width || height != shown_height || jkp_picture != shown_as) {
+        const bool stretched = jkp_picture == JKP_STRETCHED && width == 320;
         tpk_display_present_wait_ms(500);
-        tpk_display_set_pixel_aspect(height == 200 ? 1.2f : 1.0f);
+        tpk_display_set_pixel_aspect(height != 200 ? 1.0f : stretched ? 0.96f : 1.2f); // 800x480 is 2.5 by 2.4
+        shown_as = jkp_picture;
         tpk_display_set_picture_size(width, height);
         shown_width  = width;
         shown_height = height;

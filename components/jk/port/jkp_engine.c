@@ -143,6 +143,7 @@ static void script_settings(void) {
         if (sscanf(p, "set %15s %63s", name, value) == 2) {
             if (!strcmp(name, "autosave")) jkp_autosave = atoi(value);
             if (!strcmp(name, "size")) sscanf(value, "%dx%d", &jkp_config.width, &jkp_config.height);
+            if (!strcmp(name, "picture")) jkp_picture = atoi(value); // how it fills the panel; the size is apart
             if (!strcmp(name, "raster")) jkp_raster = atoi(value);
             if (!strcmp(name, "step")) jkp_config.step_ms = atoi(value);
             if (!strcmp(name, "level")) {

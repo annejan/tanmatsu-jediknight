@@ -34,10 +34,10 @@ static void* pixels_alloc(tVBuffer* buffer, size_t size) {
         if (!s_picture) {
             uint32_t w = 0, h = 0;
             jkp_video_size(&w, &h);
-            s_picture_size = w * h;
+            s_picture_size = w * h > JKP_WIDE_WIDTH * 200 ? w * h : JKP_WIDE_WIDTH * 200; // the setting can change to the largest
             s_picture      = jkp_fast_alloc(s_picture_size, "picture");
         }
-        if (s_picture && size == s_picture_size) return s_picture;
+        if (s_picture && size <= s_picture_size) return s_picture;
     }
     return STD_ALLOC(size);
 }
@@ -242,10 +242,6 @@ void Window_SdlVblank() {}
 
 // --- The rest ---
 
-void jkGuiDisplay_Startup() {}
-void jkGuiDisplay_Shutdown() {}
-int  jkGuiDisplay_Show() { return 0; }
-void jkGuiDisplay_sub_4149C0() {}
 
 void stdPlatform_PrintHeapStats() {}
 int  jkGuiMultiTally_Show(int a) { return 0; }

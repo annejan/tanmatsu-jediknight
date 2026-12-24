@@ -48,6 +48,10 @@ MENU General options: General
 MENU Automatically aim at enemies?: Enable auto-aiming
 STATE gameplay: gui 3 depth 1 focus 7 'Enable auto-aiming' value 1 level -
 MENU Gameplay options: Gameplay
+MENU Setup: Wide: see more to the left and right
+STATE display: gui 3 depth 1 focus 7 'Wide: see more to the left and right' value 1 level -
+STATE stretched: gui 3 depth 1 focus 8 'Stretched: fill the screen, faster' value 1 level -
+MENU Set video mode and hardware acceleration: Display
 MENU Set volume of music during the game: 
 STATE sound: gui 3 depth 1 focus 10 '' value 100 level -
 MENU Set volumes for music and sound effects: Sound

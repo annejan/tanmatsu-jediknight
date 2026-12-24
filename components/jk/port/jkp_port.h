@@ -45,6 +45,11 @@ void     jkp_error_dialog(const uint16_t* text); // with a script: the end
 void     jkp_opened(const char* name);
 void     jkp_video_size(uint32_t* width, uint32_t* height);
 
+// How the game's picture fills the panel: the setup's page "Display".
+enum { JKP_WIDE, JKP_STRETCHED, JKP_ORIGINAL };
+#define JKP_WIDE_WIDTH 400
+extern int jkp_picture;
+
 extern int jkp_raster; // 1: port/jkp_ngon.h, 0: upstream's polygons
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"

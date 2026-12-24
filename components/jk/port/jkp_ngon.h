@@ -22,8 +22,12 @@ static int       jkp_depth_width, jkp_depth_height;
 static bool jkp_depth_clear(int w, int h) {
     if (!jkp_raster) return false;
     if (jkp_depth == NULL || w != jkp_depth_width || h != jkp_depth_height) {
-        if (jkp_depth != NULL) return false; // one size for the whole run
-        jkp_depth        = jkp_fast_alloc(w * h * 2, "depth");
+        static int points;
+        if (jkp_depth != NULL && w * h > points) return false;
+        if (jkp_depth == NULL) {
+            points    = w * h > JKP_WIDE_WIDTH * 200 ? w * h : JKP_WIDE_WIDTH * 200;
+            jkp_depth = jkp_fast_alloc(points * 2, "depth");
+        }
         jkp_depth_width  = w;
         jkp_depth_height = h;
     }

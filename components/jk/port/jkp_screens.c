@@ -322,11 +322,6 @@ void jkp_menu_opened(jkGuiMenu* menu) {
     jkGuiElement *first = NULL, *control = NULL, *back = NULL, *page = NULL;
     release_keys();
     for (jkGuiElement* e = menu->paElements; e->type != ELEMENT_END; e++) {
-        // The badge has one display mode: no page for it.
-        if (e->hoverId == 102 && e->type == ELEMENT_TEXTBUTTON && e->bIsVisible) {
-            e->bIsVisible = 0;
-            jkGuiRend_UpdateAndDrawClickable(e, menu, 1);
-        }
         if (!can_focus(e)) continue;
         if (!first) first = e;
         // The setup's buttons to its pages: 100 to 104, those below "controls" from 105.

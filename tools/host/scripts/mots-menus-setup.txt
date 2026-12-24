@@ -28,6 +28,14 @@ at +0 shot gameplay
 at +2 tap esc
 at +2 tap right
 at +2 tap enter
+at +3 state display
+at +0 shot display
+at +2 tap down
+at +2 tap enter
+at +2 state stretched
+at +2 tap esc
+at +2 tap right
+at +2 tap enter
 at +3 state sound
 at +0 shot sound
 at +2 tap esc
