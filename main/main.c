@@ -29,6 +29,7 @@
 #include "message.h"
 #include "nvs_flash.h"
 #include "pax_gfx.h"
+#include "tpk_audio.h"
 #include "tpk_crashlog.h"
 #include "tpk_sdlog.h"
 
@@ -126,6 +127,12 @@ void app_main(void) {
         bsp_device_restart_to_launcher();
         return;
     }
+
+    // The volume that the player set in the launcher. One that they set in the
+    // game comes later, with its settings (jkp_audio_tanmatsu.c). Here
+    // and not in the game's task: it reads the flash chip, which a task with its
+    // stack in PSRAM must not do.
+    tpk_audio_set_volume(tpk_audio_launcher_volume());
 
     if (mount_sd_card() != ESP_OK) {
         if (crashed) {

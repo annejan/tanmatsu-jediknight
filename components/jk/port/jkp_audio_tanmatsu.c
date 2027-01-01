@@ -106,10 +106,14 @@ void jkp_volume_step(int direction) {
 void jkp_sound_turn(void) {
     if (!s_on) return;
     if (s_saved_volume < 0) {
-        s_saved_volume = wuRegistry_GetInt("speakerVolume", tpk_audio_get_volume());
-        tpk_audio_set_volume(s_saved_volume);
-        s_volume = tpk_audio_get_volume(); // from here on the keys work
+        // "playerVolume" is what the player set with the volume keys, -1: nothing, then the launcher's stays (main.c).
+        // 0.1.0 had "speakerVolume", and reading it wrote its own 100 there: only another value is the player's.
+        int saved = wuRegistry_GetInt("playerVolume", -1);
+        int old   = saved < 0 ? wuRegistry_GetInt("speakerVolume", 100) : 100;
+        if (saved < 0 && old != 100) saved = old;
+        if (saved >= 0) tpk_audio_set_volume(saved);
+        s_volume = s_saved_volume = tpk_audio_get_volume(); // from here on the keys work
     }
-    if (s_volume != s_saved_volume) wuRegistry_SaveInt("speakerVolume", s_saved_volume = s_volume);
+    if (s_volume != s_saved_volume) wuRegistry_SaveInt("playerVolume", s_saved_volume = s_volume);
 }
 void jkp_sound_end(void) {}
